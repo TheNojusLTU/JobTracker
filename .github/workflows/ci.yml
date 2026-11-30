@@ -42,22 +42,19 @@ jobs:
       - name: Build
         run: dotnet build JobTracker.sln --no-restore --configuration Release
 
-      - name: Test
+      - name: Unit tests
+        run: dotnet test JobTracker.UnitTests/JobTracker.UnitTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory coverage/unit
+
+      - name: Integration tests
         env:
           JOBTRACKER_TEST_POSTGRES: Host=localhost;Port=5432;Database=jobtracker_test;Username=jobtracker_test;Password=jobtracker_test
           JOBTRACKER_REQUIRE_POSTGRES_TESTS: "true"
-        run: dotnet test JobTracker.sln --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory coverage
+        run: dotnet test JobTracker.IntegrationTests/JobTracker.IntegrationTests.csproj --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory coverage/integration
 
       - name: Check coverage
         run: |
-          file=$(find coverage -name coverage.cobertura.xml | head -n 1)
-          rate=$(grep -o -m 1 'line-rate="[0-9.]*"' "$file" | head -n 1 | cut -d '"' -f 2)
-          percent=$(awk "BEGIN { printf \"%.1f\", $rate * 100 }")
-          echo "Line coverage: $percent%" | tee -a "$GITHUB_STEP_SUMMARY"
-          if awk "BEGIN { exit !($rate < 0.8) }"; then
-            echo "Coverage is below 80%."
-            exit 1
-          fi
+          summary=$(python3 scripts/check-coverage.py coverage/unit/*/coverage.cobertura.xml coverage/integration/*/coverage.cobertura.xml)
+          echo "$summary" | tee -a "$GITHUB_STEP_SUMMARY"
 
   frontend:
     runs-on: ubuntu-latest
