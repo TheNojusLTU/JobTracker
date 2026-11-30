@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using JobTracker.Api;
+using JobTracker.Exceptions;
 using JobTracker.Filters;
 using JobTracker.Models;
 using JobTracker.Services;

@@ -1,3 +1,5 @@
+using JobTracker.Exceptions;
+
 namespace JobTracker.Models;
 
 public readonly struct DateRange : IEquatable<DateRange>

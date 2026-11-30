@@ -100,9 +100,15 @@ constructor; authentication endpoints use `IAuthService`. The application servic
 uses `IJobApplicationRepository`, implemented with EF Core in the data layer.
 Implementations are registered in `Program.cs`.
 
-`JobTracker.Tests` mirrors the backend folders (`Api`, `Auth`, `Controllers`, `Data`,
-`Extensions`, `Models`, and `Services`). Shared fixtures and HTTP helpers live in
-`TestSupport`; controller and endpoint tests exercise the API through HTTP.
+`JobTracker.UnitTests` tests models, API contracts, query extensions, and service
+behavior without a web host or database. Service tests use NSubstitute in place
+of the application repository. `JobTracker.IntegrationTests` exercises the API
+through HTTP and contains the PostgreSQL import test. Its `TestSupport` folder
+contains the test host and HTTP helpers.
+
+Both test projects mirror the backend folder structure for the code they test.
+For example, tests for `JobTracker/Services` live under `Services` in the
+appropriate test project. Test-only fixtures and helpers live under `TestSupport`.
 
 ## Checks
 
@@ -112,5 +118,16 @@ dotnet test
 npm --prefix JobTracker.Web run lint
 npm --prefix JobTracker.Web run build
 ```
+
+Run either suite on its own from the repository root:
+
+```bash
+dotnet test JobTracker.UnitTests/JobTracker.UnitTests.csproj
+dotnet test JobTracker.IntegrationTests/JobTracker.IntegrationTests.csproj
+```
+
+Both suites use `coverage.runsettings`. CI collects a report from each suite and
+requires at least 80% combined backend line coverage. A line covered by either
+suite counts once.
 
 PostgreSQL-specific import concurrency tests require a **disposable, empty database**. Set `JOBTRACKER_TEST_POSTGRES` to its connection string before running `dotnet test`; the tests create tables and test users in that database. Without this setting those tests are skipped, unless `JOBTRACKER_REQUIRE_POSTGRES_TESTS` is `true`, in which case they fail instead. CI starts a disposable PostgreSQL service and requires these tests.

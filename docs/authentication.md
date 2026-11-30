@@ -43,7 +43,7 @@ Auth cookies use SameSite=Lax; antiforgery cookies use SameSite=Strict. Developm
 
 ## Reproducible API checks
 
-`JobTracker.Tests/Auth/AuthEndpointsTests.cs` checks the authentication API through HTTP using an in-memory test database. Run it with `dotnet test`. Shared test infrastructure lives in `JobTracker.Tests/TestSupport`.
+`JobTracker.IntegrationTests/Auth/AuthEndpointsTests.cs` checks the authentication API through HTTP using an in-memory test database. Run it with `dotnet test JobTracker.IntegrationTests/JobTracker.IntegrationTests.csproj`. Shared HTTP test infrastructure lives in `JobTracker.IntegrationTests/TestSupport`.
 
 The existing `scripts/check-auth.py` also uses Python 3's standard library to check validation, duplicate usernames, generic login failures, sign-in cookies, current user, logout, and missing/invalid/stale/mismatched CSRF tokens against a running API.
 
