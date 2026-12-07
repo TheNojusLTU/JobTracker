@@ -625,6 +625,61 @@
 }
 
 .editor-heading,
+.interview-scope {
+  margin: 14px 0 0;
+  color: #285247;
+}
+
+.interview-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.interview-view {
+  margin: 16px 0;
+  gap: 6px;
+}
+
+.interview-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #dfe5da;
+  background: #fff;
+}
+
+.interview-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 14px 16px;
+}
+
+.interview-list li + li {
+  border-top: 1px solid #dfe5da;
+}
+
+.interview-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.interview-details span {
+  color: #526458;
+  font-size: 0.82rem;
+}
+
+.interview-details p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
 .pagination {
   justify-content: space-between;
   gap: 16px;

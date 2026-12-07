@@ -31,6 +31,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
 builder.Services.AddScoped<IJobApplicationService, JobApplicationService>();
+builder.Services.AddScoped<IInterviewService, InterviewService>();
 builder.Services.AddScoped<ICsvApplicationImportService, CsvApplicationImportService>();
 builder.Services.AddScoped<IImportConcurrencyGuard, PostgresImportConcurrencyGuard>();
 builder.Services.AddSingleton<ActiveImports>();
