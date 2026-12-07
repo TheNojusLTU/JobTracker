@@ -74,7 +74,8 @@ The Favorite and Priority buttons in the application list toggle independent fla
 ## Documents
 
 Open **Documents** to upload, download, or delete your CVs and other files. The
-library accepts PDF and DOCX uploads up to 5 MB per file. Use **Documents** on
+library accepts PDF and DOCX uploads up to 5 MB per file and checks that the
+stored bytes match the selected format. Use **Documents** on
 an application row to upload directly to that application or attach an existing
 upload. A document can be attached to one application at a time. Detaching a
 document or deleting its application keeps the file in your library. Deleting

@@ -1,5 +1,8 @@
+using System.Globalization;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using JobTracker.Api;
 
 namespace JobTracker.IntegrationTests.Controllers;
@@ -7,7 +10,7 @@ namespace JobTracker.IntegrationTests.Controllers;
 [Collection(PostgresFactory.CollectionName)]
 public class DocumentsControllerTests(JobTrackerFactory factory) : IClassFixture<JobTrackerFactory>
 {
-    private static readonly byte[] CvContent = "%PDF-1.7\nSample CV\n%%EOF"u8.ToArray();
+    private static readonly byte[] CvContent = CreatePdf();
 
     [Fact]
     public async Task Owner_CanUploadAttachDownloadDetachAndDeleteDocument()
@@ -88,6 +91,68 @@ public class DocumentsControllerTests(JobTrackerFactory factory) : IClassFixture
         Assert.Empty((await client.GetFromJsonAsync<DocumentResponse[]>("/api/documents", TestClientExtensions.Json))!);
     }
 
+    [Theory]
+    [InlineData("cv.pdf", "Not a PDF")]
+    [InlineData("cv.pdf", "%PDF-1.7\nIncomplete PDF\n%%EOF")]
+    [InlineData("cv.docx", "Not a DOCX")]
+    public async Task Upload_RejectsContentThatDoesNotMatchTheFileExtension(string fileName, string contents)
+    {
+        var (client, _) = await factory.CreateUserClientAsync();
+        using var form = Form(fileName, Encoding.UTF8.GetBytes(contents));
+
+        await AssertInvalidUploadAsync(client, form);
+    }
+
+    [Fact]
+    public async Task Upload_RejectsZipWithoutWordPackageMetadata()
+    {
+        var (client, _) = await factory.CreateUserClientAsync();
+        using var form = Form("cv.docx", CreateZip(("word/document.xml", "<document />")));
+
+        await AssertInvalidUploadAsync(client, form);
+    }
+
+    [Fact]
+    public async Task Upload_AcceptsPdfWithCrossReferenceStream()
+    {
+        var (client, _) = await factory.CreateUserClientAsync();
+        using var form = Form("cv.pdf", CreatePdf(useCrossReferenceStream: true));
+
+        var response = await client.SendWithCsrfAsync(HttpMethod.Post, "/api/documents", form);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Upload_AcceptsWordPackageAndPreservesItOnDownload()
+    {
+        var (client, _) = await factory.CreateUserClientAsync();
+        var docx = CreateZip(
+            ("[Content_Types].xml", """
+                <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+                  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+                  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+                </Types>
+                """),
+            ("_rels/.rels", """
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+                </Relationships>
+                """),
+            ("word/document.xml", """
+                <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <w:body><w:p><w:r><w:t>Sample CV</w:t></w:r></w:p></w:body>
+                </w:document>
+                """));
+        using var form = Form("cv.DOCX", docx);
+
+        var upload = await client.SendWithCsrfAsync(HttpMethod.Post, "/api/documents", form);
+
+        Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
+        var document = await upload.ReadAsAsync<DocumentResponse>();
+        Assert.Equal(docx, await client.GetByteArrayAsync($"/api/documents/{document.Id}/download"));
+    }
+
     [PostgresFact]
     public async Task DeleteApplication_DetachesDocumentWithoutDeletingStoredFile()
     {
@@ -135,5 +200,71 @@ public class DocumentsControllerTests(JobTrackerFactory factory) : IClassFixture
         }
 
         return form;
+    }
+
+    private static async Task AssertInvalidUploadAsync(HttpClient client, MultipartFormDataContent form)
+    {
+        var response = await client.SendWithCsrfAsync(HttpMethod.Post, "/api/documents", form);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("file", (await response.ReadErrorsAsync()).Keys);
+        Assert.Empty((await client.GetFromJsonAsync<DocumentResponse[]>("/api/documents", TestClientExtensions.Json))!);
+    }
+
+    private static byte[] CreatePdf(bool useCrossReferenceStream = false)
+    {
+        var objects = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>"
+        };
+        var pdf = new StringBuilder("%PDF-1.7\n");
+        var offsets = new List<int>();
+        for (var index = 0; index < objects.Length; index++)
+        {
+            offsets.Add(pdf.Length);
+            pdf.Append(CultureInfo.InvariantCulture, $"{index + 1} 0 obj\n{objects[index]}\nendobj\n");
+        }
+
+        var xref = pdf.Length;
+        if (useCrossReferenceStream)
+        {
+            offsets.Add(xref);
+            var entries = new StringBuilder("0000000000FFFF");
+            foreach (var offset in offsets)
+            {
+                entries.Append(CultureInfo.InvariantCulture, $"01{offset:X8}0000");
+            }
+
+            entries.Append('>');
+            pdf.Append(CultureInfo.InvariantCulture,
+                $"{offsets.Count} 0 obj\n<< /Type /XRef /Size {offsets.Count + 1} /Root 1 0 R /W [1 4 2] /Length {entries.Length} /Filter /ASCIIHexDecode >>\n");
+            pdf.Append(CultureInfo.InvariantCulture, $"stream\n{entries}\nendstream\nendobj\nstartxref\n{xref}\n%%EOF\n");
+            return Encoding.ASCII.GetBytes(pdf.ToString());
+        }
+
+        pdf.Append(CultureInfo.InvariantCulture, $"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
+        {
+            pdf.Append(CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
+        }
+
+        pdf.Append(CultureInfo.InvariantCulture, $"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(pdf.ToString());
+    }
+
+    private static byte[] CreateZip(params (string Path, string Content)[] entries)
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (path, content) in entries)
+            {
+                using var writer = new StreamWriter(archive.CreateEntry(path).Open());
+                writer.Write(content);
+            }
+        }
+
+        return stream.ToArray();
     }
 }

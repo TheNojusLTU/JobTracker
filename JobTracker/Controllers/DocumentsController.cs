@@ -49,14 +49,21 @@ public sealed class DocumentsController(IDocumentService documents) : Controller
             return InvalidFile("Use a file name of 200 characters or fewer without control characters.");
         }
 
-        if (Path.GetExtension(fileName).ToLowerInvariant() is not (".pdf" or ".docx"))
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        if (extension is not (".pdf" or ".docx"))
         {
             return InvalidFile("Upload a PDF or DOCX file.");
         }
 
         using var buffer = new MemoryStream((int)file.Length);
         await file.CopyToAsync(buffer, cancellationToken);
-        var uploaded = await documents.UploadAsync(UserId, applicationId, fileName, buffer.ToArray(), cancellationToken);
+        var content = buffer.ToArray();
+        if (!DocumentFormat.Matches(extension, content))
+        {
+            return InvalidFile("The file contents do not match a valid PDF or DOCX document.");
+        }
+
+        var uploaded = await documents.UploadAsync(UserId, applicationId, fileName, content, cancellationToken);
         return uploaded is null ? NotFound() : CreatedAtAction(nameof(Download), new { id = uploaded.Id }, uploaded);
     }
 
