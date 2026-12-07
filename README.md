@@ -46,6 +46,7 @@ Open the frontend URL printed by Vite. Requests to `/api` are forwarded to `http
 ## API Foundation (KAN-69)
 
 - Health: `GET http://localhost:5099/api/health` returns **200** and `{"status":"healthy"}`. It checks the API host, not the database.
+- Readiness: `GET http://localhost:5099/api/health/ready` returns **200** when PostgreSQL is reachable and **503** when it is unavailable.
 - Swagger: `http://localhost:5099/swagger` in Development; OpenAPI JSON is at `/openapi/v1.json`.
 - Errors: API errors use JSON Problem Details with a request path and trace ID.
 
@@ -120,6 +121,47 @@ contains the test host and HTTP helpers.
 Both test projects mirror the backend folder structure for the code they test.
 For example, tests for `JobTracker/Services` live under `Services` in the
 appropriate test project. Test-only fixtures and helpers live under `TestSupport`.
+
+## Live monitoring
+
+Set an OTLP endpoint to export metrics from the API, or leave it unset to run
+without an external collector. Start the standalone Aspire dashboard locally
+with Docker or the equivalent `podman` command:
+
+```bash
+docker run --rm -d --name jobtracker-monitoring \
+  -p 127.0.0.1:18888:18888 -p 127.0.0.1:4317:18889 \
+  mcr.microsoft.com/aspire/dashboard:latest
+docker logs jobtracker-monitoring
+```
+
+Open the login URL from the dashboard logs. Start the API with your local
+PostgreSQL connection configured:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 \
+OTEL_EXPORTER_OTLP_PROTOCOL=grpc \
+OTEL_METRIC_EXPORT_INTERVAL=5000 \
+dotnet run --project JobTracker/JobTracker.csproj --launch-profile http
+```
+
+In **Metrics**, select the **JobTracker** service. Load the app or import a CSV,
+then look for these instruments:
+
+- `http.server.request.duration` records response times and request counts by
+  route and status code. The count of responses with a 4xx or 5xx status shows
+  client and server errors.
+- `http.server.active_requests` shows requests currently in progress.
+- `jobtracker.database.ready` reports `1` when PostgreSQL can be reached and `0`
+  otherwise. With export enabled, the API runs this check every 10 seconds.
+- `dotnet.process.cpu.time` and `dotnet.process.memory.working_set` show runtime
+  resource usage.
+
+To demonstrate an outage, pause a disposable PostgreSQL container after the
+API has started. `/api/health` stays **200** while `/api/health/ready` returns
+**503**, and the database readiness metric drops to `0`. Resume the container
+to show recovery. Stop the local dashboard with
+`docker stop jobtracker-monitoring` when finished.
 
 ## Checks
 
