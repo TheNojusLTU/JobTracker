@@ -71,6 +71,17 @@ On upgrade, existing applications get milestone credit for their current Intervi
 
 The Favorite and Priority buttons in the application list toggle independent flags. Use the priority filter to show only priority or only non-priority applications. The API applies the filter before paginating the results.
 
+## Documents
+
+Open **Documents** to upload, download, or delete your CVs and other files. The
+library accepts PDF and DOCX uploads up to 5 MB per file and checks that the
+stored bytes match the selected format. Use **Documents** on
+an application row to upload directly to that application or attach an existing
+upload. A document can be attached to one application at a time. Detaching a
+document or deleting its application keeps the file in your library. Deleting
+a document removes the file. Uploads are stored in PostgreSQL and available only
+to the signed-in account that owns them.
+
 ## Generic page mapping
 
 `PagedResponse<T>` defines the generic method `Map<TResult>(Func<T, TResult> map)`.

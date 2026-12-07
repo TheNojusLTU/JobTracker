@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { ApplicationSummary } from './ApplicationSummary'
 import { AuthScreen, type AuthMode } from './AuthScreen'
+import { DocumentsPanel } from './DocumentsPanel'
 import {
   ApiError,
   apiRequest,
@@ -105,6 +106,8 @@ function App() {
     setFilters(emptyFilters)
   }
   const [refreshCount, setRefreshCount] = useState(0)
+  const [documentTarget, setDocumentTarget] = useState<JobApplication | null>(null)
+  const [documentRefreshCount, setDocumentRefreshCount] = useState(0)
   const [draft, setDraft] = useState<ApplicationDraft | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formError, setFormError] = useState('')
@@ -187,6 +190,7 @@ function App() {
   }
 
   const handleAuthenticated = async (authenticatedUser: AuthUser) => {
+    setDocumentTarget(null)
     setSessionError('')
     setUser(authenticatedUser)
     setPage(1)
@@ -275,7 +279,9 @@ function App() {
         await createApplication(requestFrom(draft))
         resetFilters()
       } else {
-        await updateApplication(editingId, requestFrom(draft))
+        const updated = await updateApplication(editingId, requestFrom(draft))
+        setDocumentTarget((target) => target?.id === updated.id ? updated : target)
+        setDocumentRefreshCount((count) => count + 1)
       }
       setDraft(null)
       setEditingId(null)
@@ -354,6 +360,8 @@ function App() {
 
     try {
       await deleteApplication(application.id)
+      setDocumentTarget((target) => target?.id === application.id ? null : target)
+      setDocumentRefreshCount((count) => count + 1)
 
       if (applications?.items.length === 1 && page > 1) {
         setPage((current) => current - 1)
@@ -436,6 +444,9 @@ function App() {
           </a>
           <a className="nav-link" href="#applications">
             <span className="nav-dot" aria-hidden="true" />Applications
+          </a>
+          <a className="nav-link" href="#documents" onClick={() => setDocumentTarget(null)}>
+            <span className="nav-dot" aria-hidden="true" />Documents
           </a>
         </nav>
 
@@ -652,6 +663,11 @@ function App() {
                             </div>
                           </td>
                           <td className="application-actions">
+                            <a className="text-button" href="#documents"
+                              aria-label={`Documents for ${application.jobTitle} at ${application.companyName}`}
+                              onClick={() => setDocumentTarget(application)}>
+                              Documents
+                            </a>
                             <button
                               className="text-button"
                               disabled={loadingEditId === application.id}
@@ -685,6 +701,8 @@ function App() {
               </>
             )}
           </section>
+          <DocumentsPanel key={user.id} target={documentTarget} refreshCount={documentRefreshCount}
+            onClearTarget={() => setDocumentTarget(null)} />
         </section>
       </main>
     </div>
