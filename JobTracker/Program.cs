@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using JobTracker.Auth;
 using JobTracker.Data;
 using JobTracker.Filters;
+using JobTracker.Monitoring;
 using JobTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.AddJobTrackerMonitoring();
 // Let invalid JSON/body binding return 400/415, then format it through status-code pages.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -129,6 +131,7 @@ app.MapGet("/api/health", () => TypedResults.Ok(new { status = "healthy" }))
     .WithSummary("Checks that the API host is running.")
     .WithDescription("Liveness only; does not connect to PostgreSQL or check other dependencies.")
     .AllowAnonymous();
+app.MapJobTrackerReadiness();
 
 app.MapControllers();
 
