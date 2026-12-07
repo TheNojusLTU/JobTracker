@@ -71,6 +71,17 @@ On upgrade, existing applications get milestone credit for their current Intervi
 
 The Favorite and Priority buttons in the application list toggle independent flags. Use the priority filter to show only priority or only non-priority applications. The API applies the filter before paginating the results.
 
+## Interviews
+
+Open **Interviews** on an application row to add an interview. An application
+can have multiple interviews. Each interview records a date and time, type,
+and optional location, meeting link, interviewer, and notes. Use the sidebar
+**Interviews** link for the upcoming schedule across all applications, or
+switch to **All interviews** for past entries. Edit and delete interviews from
+either view. Times are stored in UTC and displayed in your browser's time zone.
+Scheduling an interview leaves the application status unchanged. Deleting an
+application also deletes its interviews.
+
 ## Generic page mapping
 
 `PagedResponse<T>` defines the generic method `Map<TResult>(Func<T, TResult> map)`.

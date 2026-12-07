@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { ApplicationSummary } from './ApplicationSummary'
 import { AuthScreen, type AuthMode } from './AuthScreen'
+import { InterviewsPanel } from './InterviewsPanel'
 import {
   ApiError,
   apiRequest,
@@ -105,6 +106,8 @@ function App() {
     setFilters(emptyFilters)
   }
   const [refreshCount, setRefreshCount] = useState(0)
+  const [interviewTarget, setInterviewTarget] = useState<JobApplication | null>(null)
+  const [interviewRefreshCount, setInterviewRefreshCount] = useState(0)
   const [draft, setDraft] = useState<ApplicationDraft | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formError, setFormError] = useState('')
@@ -187,6 +190,7 @@ function App() {
   }
 
   const handleAuthenticated = async (authenticatedUser: AuthUser) => {
+    setInterviewTarget(null)
     setSessionError('')
     setUser(authenticatedUser)
     setPage(1)
@@ -275,7 +279,9 @@ function App() {
         await createApplication(requestFrom(draft))
         resetFilters()
       } else {
-        await updateApplication(editingId, requestFrom(draft))
+        const updated = await updateApplication(editingId, requestFrom(draft))
+        setInterviewTarget((target) => target?.id === updated.id ? updated : target)
+        setInterviewRefreshCount((count) => count + 1)
       }
       setDraft(null)
       setEditingId(null)
@@ -344,7 +350,7 @@ function App() {
 
   const handleDelete = async (application: JobApplication) => {
     const confirmed = window.confirm(
-      `Delete your application for ${application.jobTitle} at ${application.companyName}?`
+      `Delete your application for ${application.jobTitle} at ${application.companyName} and any interviews attached to it?`
     )
 
     if (!confirmed) return
@@ -354,6 +360,8 @@ function App() {
 
     try {
       await deleteApplication(application.id)
+      setInterviewTarget((target) => target?.id === application.id ? null : target)
+      setInterviewRefreshCount((count) => count + 1)
 
       if (applications?.items.length === 1 && page > 1) {
         setPage((current) => current - 1)
@@ -436,6 +444,9 @@ function App() {
           </a>
           <a className="nav-link" href="#applications">
             <span className="nav-dot" aria-hidden="true" />Applications
+          </a>
+          <a className="nav-link" href="#interviews" onClick={() => setInterviewTarget(null)}>
+            <span className="nav-dot" aria-hidden="true" />Interviews
           </a>
         </nav>
 
@@ -652,6 +663,11 @@ function App() {
                             </div>
                           </td>
                           <td className="application-actions">
+                            <a className="text-button" href="#interviews"
+                              aria-label={`Interviews for ${application.jobTitle} at ${application.companyName}`}
+                              onClick={() => setInterviewTarget(application)}>
+                              Interviews
+                            </a>
                             <button
                               className="text-button"
                               disabled={loadingEditId === application.id}
@@ -685,6 +701,8 @@ function App() {
               </>
             )}
           </section>
+          <InterviewsPanel key={`${user.id}:${interviewTarget?.id ?? 'all'}`} target={interviewTarget}
+            refreshCount={interviewRefreshCount} onClearTarget={() => setInterviewTarget(null)} />
         </section>
       </main>
     </div>

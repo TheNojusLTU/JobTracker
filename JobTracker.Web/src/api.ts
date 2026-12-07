@@ -38,6 +38,24 @@ export type ApplicationImportResponse = {
   importedCount: number
 }
 
+export type InterviewType = 'Phone' | 'Video' | 'InPerson' | 'Other'
+
+export type InterviewRequest = {
+  startsAt: string
+  type: InterviewType
+  location: string | null
+  meetingLink: string | null
+  interviewer: string | null
+  notes: string | null
+}
+
+export type Interview = InterviewRequest & {
+  id: number
+  applicationId: number
+  companyName: string
+  jobTitle: string
+}
+
 export type ApplicationStatistics = {
   totalCount: number
   byStatus: Record<ApplicationStatus, number>
@@ -229,4 +247,22 @@ export async function importApplications(file: File): Promise<ApplicationImportR
 
 export function updateApplicationFlags(id: number, flags: ApplicationFlags): Promise<void> {
   return apiRequest<void>(`/api/applications/${id}/flags`, { method: 'PATCH', body: flags })
+}
+
+export function getInterviews(upcoming: boolean, applicationId?: number): Promise<Interview[]> {
+  const query = new URLSearchParams({ upcoming: String(upcoming) })
+  if (applicationId !== undefined) query.set('applicationId', String(applicationId))
+  return apiRequest<Interview[]>(`/api/interviews?${query}`)
+}
+
+export function createInterview(applicationId: number, request: InterviewRequest): Promise<Interview> {
+  return apiRequest<Interview>(`/api/applications/${applicationId}/interviews`, { method: 'POST', body: request })
+}
+
+export function updateInterview(id: number, request: InterviewRequest): Promise<Interview> {
+  return apiRequest<Interview>(`/api/interviews/${id}`, { method: 'PUT', body: request })
+}
+
+export function deleteInterview(id: number): Promise<void> {
+  return apiRequest<void>(`/api/interviews/${id}`, { method: 'DELETE' })
 }
