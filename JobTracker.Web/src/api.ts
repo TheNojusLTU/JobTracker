@@ -38,6 +38,16 @@ export type ApplicationImportResponse = {
   importedCount: number
 }
 
+export type ApplicationDocument = {
+  id: number
+  fileName: string
+  sizeBytes: number
+  uploadedAt: string
+  applicationId: number | null
+  companyName: string | null
+  jobTitle: string | null
+}
+
 export type ApplicationStatistics = {
   totalCount: number
   byStatus: Record<ApplicationStatus, number>
@@ -116,9 +126,10 @@ export async function apiRequest<T>(
   { method = 'GET', body, contentType }: ApiRequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = {}
-  const rawBody = body instanceof Blob
-  if (body) {
-    headers['Content-Type'] = rawBody
+  const isBlob = body instanceof Blob
+  const isForm = body instanceof FormData
+  if (body && !isForm) {
+    headers['Content-Type'] = isBlob
       ? contentType ?? body.type ?? 'application/octet-stream'
       : 'application/json'
   }
@@ -135,7 +146,7 @@ export async function apiRequest<T>(
       credentials: 'include',
       cache: 'no-store',
       headers,
-      body: body ? (rawBody ? body : JSON.stringify(body)) : undefined,
+      body: body ? (isBlob || isForm ? body : JSON.stringify(body)) : undefined,
     })
   } catch {
     throw new Error('Unable to reach JobTracker. Check your connection and try again.')
@@ -229,4 +240,25 @@ export async function importApplications(file: File): Promise<ApplicationImportR
 
 export function updateApplicationFlags(id: number, flags: ApplicationFlags): Promise<void> {
   return apiRequest<void>(`/api/applications/${id}/flags`, { method: 'PATCH', body: flags })
+}
+
+export function getDocuments(): Promise<ApplicationDocument[]> {
+  return apiRequest<ApplicationDocument[]>('/api/documents')
+}
+
+export function uploadDocument(file: File, applicationId: number | null): Promise<ApplicationDocument> {
+  const body = new FormData()
+  body.append('file', file)
+  if (applicationId !== null) body.append('applicationId', String(applicationId))
+  return apiRequest<ApplicationDocument>('/api/documents', { method: 'POST', body })
+}
+
+export function setDocumentAttachment(id: number, applicationId: number | null): Promise<ApplicationDocument> {
+  return apiRequest<ApplicationDocument>(`/api/documents/${id}/attachment`, {
+    method: 'PUT', body: { applicationId },
+  })
+}
+
+export function deleteDocument(id: number): Promise<void> {
+  return apiRequest<void>(`/api/documents/${id}`, { method: 'DELETE' })
 }

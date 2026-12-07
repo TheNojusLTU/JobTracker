@@ -625,6 +625,67 @@
 }
 
 .editor-heading,
+.document-target {
+  margin: 14px 0 0;
+  color: #285247;
+}
+
+.document-upload {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #dfe5da;
+  background: #fff;
+}
+
+.document-upload label {
+  font-weight: 700;
+}
+
+.document-upload > div,
+.document-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.document-upload input {
+  max-width: 100%;
+}
+
+.document-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #dfe5da;
+  background: #fff;
+}
+
+.document-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 14px 16px;
+}
+
+.document-list li + li {
+  border-top: 1px solid #dfe5da;
+}
+
+.document-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.document-details span {
+  color: #526458;
+  font-size: 0.82rem;
+}
+
 .pagination {
   justify-content: space-between;
   gap: 16px;

@@ -5,15 +5,12 @@ using JobTracker.Api;
 using JobTracker.Auth;
 using JobTracker.Data;
 using JobTracker.Services;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace JobTracker.IntegrationTests.Services;
 
+[Collection(PostgresFactory.CollectionName)]
 public class CsvApplicationImportServiceTests
 {
     private const string Header = "CompanyName,JobTitle,Location,Salary,JobUrl,ApplicationDate,Status,Notes";
@@ -125,19 +122,6 @@ public class CsvApplicationImportServiceTests
     }
 
     private static StringContent Csv(string content) => new(content, Encoding.UTF8, "text/csv");
-
-    private sealed class PostgresFactory(string connectionString) : WebApplicationFactory<Program>
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.ConfigureServices(services =>
-            {
-                services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
-                services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
-                services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
-            });
-        }
-    }
 
     private sealed class PausedStream(string content) : MemoryStream(Encoding.UTF8.GetBytes(content))
     {
