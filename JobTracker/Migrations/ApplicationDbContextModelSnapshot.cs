@@ -133,6 +133,37 @@ namespace JobTracker.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("JobTracker.Models.ApplicationTimelineEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NewStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId", "RecordedAt", "Id");
+
+                    b.ToTable("ApplicationTimelineEntries");
+                });
+
             modelBuilder.Entity("JobTracker.Models.Interview", b =>
                 {
                     b.Property<int>("Id")
@@ -217,6 +248,7 @@ namespace JobTracker.Migrations
                         .HasColumnType("numeric");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<string>("UserId")
@@ -381,6 +413,18 @@ namespace JobTracker.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("JobTracker.Models.ApplicationTimelineEntry", b =>
+                {
+                    b.HasOne("JobTracker.Models.JobApplication", "Application")
+                        .WithMany("TimelineEntries")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_ApplicationTimelineEntries_JobApplications_ApplicationId");
+
+                    b.Navigation("Application");
+                });
+
             modelBuilder.Entity("JobTracker.Models.Interview", b =>
                 {
                     b.HasOne("JobTracker.Models.JobApplication", "Application")
@@ -453,6 +497,11 @@ namespace JobTracker.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("JobTracker.Models.JobApplication", b =>
+                {
+                    b.Navigation("TimelineEntries");
                 });
 #pragma warning restore 612, 618
         }

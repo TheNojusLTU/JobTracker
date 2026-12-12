@@ -14,10 +14,11 @@ type InterviewTarget = Pick<JobApplication, 'id' | 'companyName' | 'jobTitle'>
 type Editor = { applicationId: number; interview?: Interview }
 type ListResult = { key: string; items: Interview[] } | { key: string; error: string }
 
-export function InterviewsPanel({ target, refreshCount, onClearTarget }: {
+export function InterviewsPanel({ target, refreshCount, onClearTarget, onChanged }: {
   target: InterviewTarget | null
   refreshCount: number
   onClearTarget: () => void
+  onChanged: () => void
 }) {
   const [upcoming, setUpcoming] = useState(true)
   const [revision, setRevision] = useState(0)
@@ -79,7 +80,7 @@ export function InterviewsPanel({ target, refreshCount, onClearTarget }: {
       if (new Date(saved.startsAt).getTime() < Date.now()) setUpcoming(false)
       setMessage(editor.interview ? 'Interview updated.' : 'Interview added.')
       setEditor(null)
-      setRevision((value) => value + 1)
+      onChanged()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Unable to save the interview.')
     } finally {
@@ -97,7 +98,7 @@ export function InterviewsPanel({ target, refreshCount, onClearTarget }: {
       await deleteInterview(interview.id)
       if (editor?.interview?.id === interview.id) setEditor(null)
       setMessage('Interview deleted.')
-      setRevision((value) => value + 1)
+      onChanged()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Unable to delete the interview.')
     } finally {

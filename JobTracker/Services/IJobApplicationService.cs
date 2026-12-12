@@ -21,6 +21,11 @@ public interface IJobApplicationService
 
     Task<ApplicationResponse?> GetApplicationAsync(int id, string userId, CancellationToken cancellationToken);
 
+    Task<ApplicationTimelineResponse?> GetTimelineAsync(int id, string userId, CancellationToken cancellationToken);
+
+    Task<ApplicationTimelineEntryResponse?> AddNoteAsync(
+        int id, string userId, string note, CancellationToken cancellationToken);
+
     Task<ApplicationResponse> CreateApplicationAsync(
         ApplicationRequest request, string userId, CancellationToken cancellationToken);
 

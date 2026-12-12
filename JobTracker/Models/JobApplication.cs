@@ -26,6 +26,8 @@ public class JobApplication
 
     public string? Notes { get; set; }
 
+    public List<ApplicationTimelineEntry> TimelineEntries { get; } = [];
+
     public bool IsFavorite { get; set; }
 
     public bool IsPriority { get; set; }

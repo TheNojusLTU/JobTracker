@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { ApplicationSummary } from './ApplicationSummary'
+import { ApplicationTimelinePanel } from './ApplicationTimelinePanel'
 import { AuthScreen, type AuthMode } from './AuthScreen'
 import { DocumentsPanel } from './DocumentsPanel'
 import { InterviewsPanel } from './InterviewsPanel'
+import { OverviewShortcuts } from './OverviewShortcuts'
 import {
   ApiError,
   apiRequest,
@@ -87,9 +89,26 @@ function requestFrom(draft: ApplicationDraft): ApplicationRequest {
 const readModeFromPath = (): AuthMode =>
   window.location.pathname === '/register' ? 'register' : 'login'
 
+type WorkspaceSection = 'overview' | 'applications' | 'documents' | 'interviews'
+
+function readWorkspaceSection(): WorkspaceSection {
+  switch (window.location.hash) {
+    case '#applications':
+    case '#timeline':
+      return 'applications'
+    case '#documents':
+      return 'documents'
+    case '#interviews':
+      return 'interviews'
+    default:
+      return 'overview'
+  }
+}
+
 function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [mode, setMode] = useState<AuthMode>(readModeFromPath)
+  const [section, setSection] = useState<WorkspaceSection>(readWorkspaceSection)
   const [sessionLoading, setSessionLoading] = useState(true)
   const [sessionError, setSessionError] = useState('')
   const [applications, setApplications] = useState<PagedResponse<JobApplication> | null>(null)
@@ -107,6 +126,7 @@ function App() {
     setFilters(emptyFilters)
   }
   const [refreshCount, setRefreshCount] = useState(0)
+  const [timelineTarget, setTimelineTarget] = useState<JobApplication | null>(null)
   const [documentTarget, setDocumentTarget] = useState<JobApplication | null>(null)
   const [documentRefreshCount, setDocumentRefreshCount] = useState(0)
   const [interviewTarget, setInterviewTarget] = useState<JobApplication | null>(null)
@@ -139,10 +159,13 @@ function App() {
       })
 
     const handlePopState = () => setMode(readModeFromPath())
+    const handleHashChange = () => setSection(readWorkspaceSection())
     window.addEventListener('popstate', handlePopState)
+    window.addEventListener('hashchange', handleHashChange)
     return () => {
       active = false
       window.removeEventListener('popstate', handlePopState)
+      window.removeEventListener('hashchange', handleHashChange)
     }
   }, [])
 
@@ -193,6 +216,7 @@ function App() {
   }
 
   const handleAuthenticated = async (authenticatedUser: AuthUser) => {
+    setTimelineTarget(null)
     setDocumentTarget(null)
     setInterviewTarget(null)
     setSessionError('')
@@ -200,6 +224,7 @@ function App() {
     setPage(1)
     resetFilters()
     window.history.pushState({}, '', '/')
+    setSection('overview')
     try {
       await refreshCsrfToken()
     } catch {
@@ -284,6 +309,7 @@ function App() {
         resetFilters()
       } else {
         const updated = await updateApplication(editingId, requestFrom(draft))
+        setTimelineTarget((target) => target?.id === updated.id ? updated : target)
         setDocumentTarget((target) => target?.id === updated.id ? updated : target)
         setDocumentRefreshCount((count) => count + 1)
         setInterviewTarget((target) => target?.id === updated.id ? updated : target)
@@ -356,7 +382,7 @@ function App() {
 
   const handleDelete = async (application: JobApplication) => {
     const confirmed = window.confirm(
-      `Delete your application for ${application.jobTitle} at ${application.companyName} and any interviews attached to it?`
+      `Delete your application for ${application.jobTitle} at ${application.companyName}, its timeline, and any attached interviews?`
     )
 
     if (!confirmed) return
@@ -366,6 +392,7 @@ function App() {
 
     try {
       await deleteApplication(application.id)
+      setTimelineTarget((target) => target?.id === application.id ? null : target)
       setDocumentTarget((target) => target?.id === application.id ? null : target)
       setDocumentRefreshCount((count) => count + 1)
       setInterviewTarget((target) => target?.id === application.id ? null : target)
@@ -373,9 +400,8 @@ function App() {
 
       if (applications?.items.length === 1 && page > 1) {
         setPage((current) => current - 1)
-      } else {
-        setRefreshCount((count) => count + 1)
       }
+      setRefreshCount((count) => count + 1)
     } catch (error) {
       setApplicationsError(
         error instanceof Error ? error.message : 'Unable to delete application.'
@@ -421,6 +447,20 @@ function App() {
     setPage(1)
   }
 
+  const showPriorityApplications = () => {
+    const priorityFilters: ApplicationFilters = { ...emptyFilters, priority: 'true' }
+    setFilterError('')
+    setFilterInput(priorityFilters)
+    setFilters(priorityFilters)
+    setPage(1)
+  }
+
+  const navLink = (target: WorkspaceSection) => ({
+    href: `#${target}`,
+    className: section === target ? 'nav-link is-active' : 'nav-link',
+    'aria-current': section === target ? 'location' as const : undefined,
+  })
+
   if (sessionLoading) {
     return <main className="session-loading" aria-live="polite">Loading your workspace…</main>
   }
@@ -447,16 +487,16 @@ function App() {
 
         <p className="nav-label">WORKSPACE</p>
         <nav className="nav-links">
-          <a className="nav-link is-active" href="#overview" aria-current="page">
+          <a {...navLink('overview')}>
             <span className="nav-dot" aria-hidden="true" />Overview
           </a>
-          <a className="nav-link" href="#applications">
+          <a {...navLink('applications')}>
             <span className="nav-dot" aria-hidden="true" />Applications
           </a>
-          <a className="nav-link" href="#documents" onClick={() => setDocumentTarget(null)}>
+          <a {...navLink('documents')} onClick={() => setDocumentTarget(null)}>
             <span className="nav-dot" aria-hidden="true" />Documents
           </a>
-          <a className="nav-link" href="#interviews" onClick={() => setInterviewTarget(null)}>
+          <a {...navLink('interviews')} onClick={() => setInterviewTarget(null)}>
             <span className="nav-dot" aria-hidden="true" />Interviews
           </a>
         </nav>
@@ -487,6 +527,9 @@ function App() {
             <span className="heading-index" aria-hidden="true">01</span>
           </div>
 
+          <OverviewShortcuts key={user.id} applicationRevision={refreshCount} interviewRevision={interviewRefreshCount}
+            onShowPriority={showPriorityApplications} onOpenApplication={(application) => void openEditForm(application)}
+            onShowInterviews={() => setInterviewTarget(null)} />
           <ApplicationSummary key={`${user.id}:${refreshCount}`} statuses={statuses} />
 
           <section className="applications-section" id="applications" aria-labelledby="applications-title">
@@ -674,6 +717,11 @@ function App() {
                             </div>
                           </td>
                           <td className="application-actions">
+                            <a className="text-button" href="#timeline"
+                              aria-label={`Timeline for ${application.jobTitle} at ${application.companyName}`}
+                              onClick={() => setTimelineTarget(application)}>
+                              Timeline
+                            </a>
                             <a className="text-button" href="#documents"
                               aria-label={`Documents for ${application.jobTitle} at ${application.companyName}`}
                               onClick={() => setDocumentTarget(application)}>
@@ -717,10 +765,16 @@ function App() {
               </>
             )}
           </section>
+          <section className={timelineTarget ? 'applications-section' : undefined} id="timeline"
+            aria-labelledby={timelineTarget ? 'timeline-title' : undefined}>
+            {timelineTarget && <ApplicationTimelinePanel key={`${user.id}:${timelineTarget.id}`} application={timelineTarget}
+              refreshCount={refreshCount} onClose={() => setTimelineTarget(null)} />}
+          </section>
           <DocumentsPanel key={user.id} target={documentTarget} refreshCount={documentRefreshCount}
             onClearTarget={() => setDocumentTarget(null)} />
           <InterviewsPanel key={`${user.id}:${interviewTarget?.id ?? 'all'}`} target={interviewTarget}
-            refreshCount={interviewRefreshCount} onClearTarget={() => setInterviewTarget(null)} />
+            refreshCount={interviewRefreshCount} onClearTarget={() => setInterviewTarget(null)}
+            onChanged={() => setInterviewRefreshCount((count) => count + 1)} />
         </section>
       </main>
     </div>

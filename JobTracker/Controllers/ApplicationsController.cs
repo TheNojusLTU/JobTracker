@@ -7,6 +7,7 @@ using JobTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace JobTracker.Controllers;
 
@@ -76,6 +77,21 @@ public sealed class ApplicationsController(
         return application is null ? NotFound() : Ok(application);
     }
 
+    [HttpGet("{id:int}/timeline")]
+    public async Task<ActionResult<ApplicationTimelineResponse>> GetTimeline(int id, CancellationToken cancellationToken)
+    {
+        var timeline = await applicationService.GetTimelineAsync(id, UserId, cancellationToken);
+        return timeline is null ? NotFound() : Ok(timeline);
+    }
+
+    [HttpPost("{id:int}/timeline/notes")]
+    public async Task<ActionResult<ApplicationTimelineEntryResponse>> AddTimelineNote(
+        int id, CreateApplicationNoteRequest request, CancellationToken cancellationToken)
+    {
+        var entry = await applicationService.AddNoteAsync(id, UserId, request.Note, cancellationToken);
+        return entry is null ? NotFound() : StatusCode(StatusCodes.Status201Created, entry);
+    }
+
     [HttpPost(Name = "CreateApplication")]
     [ProducesResponseType<ApplicationResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -105,8 +121,15 @@ public sealed class ApplicationsController(
             return InvalidRequest(errors);
         }
 
-        var application = await applicationService.UpdateApplicationAsync(id, request, UserId, cancellationToken);
-        return application is null ? NotFound() : Ok(application);
+        try
+        {
+            var application = await applicationService.UpdateApplicationAsync(id, request, UserId, cancellationToken);
+            return application is null ? NotFound() : Ok(application);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ApplicationChanged();
+        }
     }
 
     [HttpPatch("{id:int}/flags", Name = "UpdateApplicationFlags")]
@@ -125,8 +148,15 @@ public sealed class ApplicationsController(
             });
         }
 
-        var updated = await applicationService.UpdateFlagsAsync(id, request, UserId, cancellationToken);
-        return updated ? NoContent() : NotFound();
+        try
+        {
+            var updated = await applicationService.UpdateFlagsAsync(id, request, UserId, cancellationToken);
+            return updated ? NoContent() : NotFound();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ApplicationChanged();
+        }
     }
 
     [HttpDelete("{id:int}", Name = "DeleteApplication")]
@@ -134,8 +164,15 @@ public sealed class ApplicationsController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteApplication(int id, CancellationToken cancellationToken)
     {
-        var deleted = await applicationService.DeleteApplicationAsync(id, UserId, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        try
+        {
+            var deleted = await applicationService.DeleteApplicationAsync(id, UserId, cancellationToken);
+            return deleted ? NoContent() : NotFound();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ApplicationChanged();
+        }
     }
 
     [HttpPost("import", Name = "ImportApplications")]
@@ -183,6 +220,11 @@ public sealed class ApplicationsController(
             ? InvalidRequest(result.Errors)
             : Ok(new ApplicationImportResponse(result.ImportedCount!.Value));
     }
+
+    private ObjectResult ApplicationChanged() => Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: "This application changed while you were working.",
+        detail: "Reload the application and try again.");
 
     private ActionResult InvalidRequest(IDictionary<string, string[]> errors)
     {

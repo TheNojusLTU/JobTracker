@@ -110,6 +110,8 @@ public class InterviewsControllerTests(JobTrackerFactory factory) : IClassFixtur
         await AddInterviewAsync(other, otherApplication.Id, Request(now.AddDays(2)));
 
         Assert.Equal([first.Id, late.Id], (await ListAsync(client)).Select(interview => interview.Id));
+        Assert.Equal(first.Id, Assert.Single(await ListAsync(client, "?limit=1")).Id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/interviews?limit=0")).StatusCode);
         Assert.Equal([late.Id], (await ListAsync(client, $"?applicationId={application.Id}")).Select(interview => interview.Id));
         Assert.Equal([past.Id, late.Id], (await ListAsync(client, $"?applicationId={application.Id}&upcoming=false")).Select(interview => interview.Id));
 
