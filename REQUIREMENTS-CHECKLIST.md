@@ -16,6 +16,19 @@ This checklist maps the supplied course requirements to implementation and ident
 | 10 | PR descriptions, at least 3 merged PRs per member, and at least 3 meaningful peer reviews per member | Not established by source code | These are collaboration/history requirements, not runtime features. At the time of the repository-history check, merged PR counts were Splexis: 10, mliandzbergas: 8, TheNojusLTU: 6, and bbernardaslib: 1. An inline-comment scan found substantive-comment proxies for Splexis: 3, mliandzbergas: 5, TheNojusLTU: 1, and bbernardaslib: 0. Inline comments are not a definitive count of meaningful peer reviews; check the team's roster and GitHub review history before claiming this requirement is met. |
 | 11 | Uniform code style | Met | Repository-root `.editorconfig` defines whitespace cleanup and consistent indentation for C# and frontend source. The .NET whitespace formatter and frontend ESLint both pass. |
 
+## Final presentation and delivery requirements
+
+1. [ ] Prepare a 4–6 minute video showcasing how the application works and demonstrating its features. The video may also explain key architecture and code design decisions. Upload it to a public video hosting service such as YouTube, or provide it as a file.
+2. [ ] Ensure the application is stable and be ready to demonstrate additional user flows if asked during the presentation.
+3. [ ] Clearly articulate the application's value proposition.
+4. [ ] Demonstrate how the application solves the problem the team defined.
+5. [ ] Achieve at least 80% coverage with unit and integration tests.
+6. [ ] Use Entity Framework migrations and run them automatically.
+7. [ ] Set up a CI pipeline that gates every pull request with automated tests and at least one additional non-test check.
+8. [ ] Provide live monitoring or metrics for application health and performance using OpenTelemetry or a similar tool.
+9. [ ] Review all changes through pull requests. Each PR description must explain what changed and why. Each team member must author at least three merged PRs and review at least three PRs from teammates.
+10. [ ] Use a consistent coding style throughout the project.
+
 ## Verification
 
 Run from the repository root:
