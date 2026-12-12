@@ -77,6 +77,24 @@ public sealed class JobApplicationRepository(ApplicationDbContext dbContext) : I
     public Task<JobApplication?> GetForUpdateAsync(int id, string userId, CancellationToken cancellationToken) =>
         FindOwnedAsync(dbContext.JobApplications, id, userId, cancellationToken);
 
+    public async Task<IReadOnlyList<StatusChange>?> GetStatusHistoryAsync(
+        int id, string userId, CancellationToken cancellationToken)
+    {
+        var owned = await dbContext.JobApplications.AnyAsync(
+            application => application.Id == id && application.UserId == userId, cancellationToken);
+        if (!owned)
+        {
+            return null;
+        }
+
+        return await dbContext.StatusChanges
+            .AsNoTracking()
+            .Where(change => change.ApplicationId == id)
+            .OrderBy(change => change.ChangedAt)
+            .ThenBy(change => change.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> UpdateFlagsAsync(
         int id, ApplicationFlagsRequest request, string userId, CancellationToken cancellationToken)
     {

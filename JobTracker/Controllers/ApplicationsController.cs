@@ -76,6 +76,16 @@ public sealed class ApplicationsController(
         return application is null ? NotFound() : Ok(application);
     }
 
+    [HttpGet("{id:int}/history", Name = "GetApplicationStatusHistory")]
+    [EndpointSummary("Lists every status an owned application has had, oldest first.")]
+    [ProducesResponseType<IReadOnlyList<StatusChangeResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetStatusHistory(int id, CancellationToken cancellationToken)
+    {
+        var history = await applicationService.GetStatusHistoryAsync(id, UserId, cancellationToken);
+        return history is null ? NotFound() : Ok(history);
+    }
+
     [HttpPost(Name = "CreateApplication")]
     [ProducesResponseType<ApplicationResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

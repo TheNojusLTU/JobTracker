@@ -16,6 +16,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Interview> Interviews => Set<Interview>();
 
+    public DbSet<StatusChange> StatusChanges => Set<StatusChange>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -35,5 +37,11 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasConstraintName(InterviewApplicationConstraint)
             .OnDelete(DeleteBehavior.Cascade);
         interviews.HasIndex(interview => new { interview.ApplicationId, interview.StartsAt });
+
+        builder.Entity<StatusChange>()
+            .HasOne(change => change.Application)
+            .WithMany(application => application.StatusChanges)
+            .HasForeignKey(change => change.ApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

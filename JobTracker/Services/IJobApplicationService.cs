@@ -21,6 +21,9 @@ public interface IJobApplicationService
 
     Task<ApplicationResponse?> GetApplicationAsync(int id, string userId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<StatusChangeResponse>?> GetStatusHistoryAsync(
+        int id, string userId, CancellationToken cancellationToken);
+
     Task<ApplicationResponse> CreateApplicationAsync(
         ApplicationRequest request, string userId, CancellationToken cancellationToken);
 

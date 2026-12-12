@@ -34,10 +34,19 @@ public class JobApplication
 
     public ApplicationUser User { get; set; } = null!;
 
+    public List<StatusChange> StatusChanges { get; } = [];
+
     public void RecordStatus(ApplicationStatus status)
     {
+        // new applications (no id yet) always log their first status
+        if (Id != 0 && status == Status)
+        {
+            return;
+        }
+
         Status = status;
         HasReachedInterview |= status == ApplicationStatus.Interview;
         HasReachedOffer |= status == ApplicationStatus.Offer;
+        StatusChanges.Add(new StatusChange { Status = status, ChangedAt = DateTime.UtcNow });
     }
 }

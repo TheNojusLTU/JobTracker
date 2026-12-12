@@ -24,6 +24,8 @@ public interface IJobApplicationRepository
 
     Task<JobApplication?> GetForUpdateAsync(int id, string userId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<StatusChange>?> GetStatusHistoryAsync(int id, string userId, CancellationToken cancellationToken);
+
     Task<bool> UpdateFlagsAsync(
         int id, ApplicationFlagsRequest request, string userId, CancellationToken cancellationToken);
 

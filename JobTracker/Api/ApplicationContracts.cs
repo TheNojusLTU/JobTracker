@@ -124,3 +124,8 @@ public sealed record ApplicationStatisticsResponse(
     int OfferCount,
     decimal? ApplicationToInterviewRate,
     decimal? InterviewToOfferRate);
+
+public sealed record StatusChangeResponse(ApplicationStatus Status, DateTime ChangedAt)
+{
+    public static StatusChangeResponse From(StatusChange change) => new(change.Status, change.ChangedAt);
+}

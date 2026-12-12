@@ -37,6 +37,13 @@ public sealed class JobApplicationService(IJobApplicationRepository repository) 
         return application is null ? null : ApplicationResponse.From(application);
     }
 
+    public async Task<IReadOnlyList<StatusChangeResponse>?> GetStatusHistoryAsync(
+        int id, string userId, CancellationToken cancellationToken)
+    {
+        var history = await repository.GetStatusHistoryAsync(id, userId, cancellationToken);
+        return history?.Select(StatusChangeResponse.From).ToList();
+    }
+
     public async Task<ApplicationResponse> CreateApplicationAsync(
         ApplicationRequest request,
         string userId,

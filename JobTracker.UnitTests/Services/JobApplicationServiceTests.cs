@@ -96,6 +96,22 @@ public class JobApplicationServiceTests
         await repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task GetStatusHistory_MapsChangesAndReturnsNullForMissingApplication()
+    {
+        var service = new JobApplicationService(repository);
+        var token = CancellationToken.None;
+        var changedAt = new DateTime(2026, 11, 2, 0, 0, 0, DateTimeKind.Utc);
+        IReadOnlyList<StatusChange> changes = [new() { Status = ApplicationStatus.Applied, ChangedAt = changedAt }];
+        repository.GetStatusHistoryAsync(7, "owner", token).Returns(changes);
+        repository.GetStatusHistoryAsync(7, "other", token).Returns(Task.FromResult<IReadOnlyList<StatusChange>?>(null));
+
+        var history = await service.GetStatusHistoryAsync(7, "owner", token);
+
+        Assert.Equal(new StatusChangeResponse(ApplicationStatus.Applied, changedAt), Assert.Single(history!));
+        Assert.Null(await service.GetStatusHistoryAsync(7, "other", token));
+    }
+
     private static ApplicationRequest Request(string company, ApplicationStatus? status = null) =>
         new(company, "Developer", null, null, null, new DateTime(2026, 10, 1), status);
 }
