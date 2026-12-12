@@ -1,9 +1,12 @@
 using JobTracker.Api;
 using JobTracker.Models;
+using JobTracker.Monitoring;
 
 namespace JobTracker.Services;
 
-public sealed class JobApplicationService(IJobApplicationRepository repository) : IJobApplicationService
+public sealed class JobApplicationService(
+    IJobApplicationRepository repository,
+    JobTrackerMetrics metrics) : IJobApplicationService
 {
     public async Task<ApplicationStatisticsResponse> GetStatisticsAsync(
         string userId, CancellationToken cancellationToken)
@@ -47,6 +50,7 @@ public sealed class JobApplicationService(IJobApplicationRepository repository) 
 
         repository.Add(application);
         await repository.SaveChangesAsync(cancellationToken);
+        metrics.ApplicationCreated();
 
         return ApplicationResponse.From(application);
     }
@@ -63,8 +67,13 @@ public sealed class JobApplicationService(IJobApplicationRepository repository) 
             return null;
         }
 
+        var previousStatus = application.Status;
         request.ApplyTo(application);
         await repository.SaveChangesAsync(cancellationToken);
+        if (application.Status != previousStatus)
+        {
+            metrics.StatusChanged(application.Status);
+        }
 
         return ApplicationResponse.From(application);
     }

@@ -1,18 +1,22 @@
 using JobTracker.Api;
 using JobTracker.Models;
 using JobTracker.Services;
+using JobTracker.UnitTests.TestSupport;
 using NSubstitute;
 
 namespace JobTracker.UnitTests.Services;
 
-public class JobApplicationServiceTests
+public sealed class JobApplicationServiceTests : IDisposable
 {
     private readonly IJobApplicationRepository repository = Substitute.For<IJobApplicationRepository>();
+    private readonly RecordedMetrics metrics = new();
+
+    public void Dispose() => metrics.Dispose();
 
     [Fact]
     public async Task GetApplications_ForwardsQueryAndMapsResults()
     {
-        var service = new JobApplicationService(repository);
+        var service = new JobApplicationService(repository, metrics.Metrics);
         var dates = new DateRange(new DateTime(2026, 10, 1), new DateTime(2026, 10, 31));
         using var cancellation = new CancellationTokenSource();
         IReadOnlyList<JobApplication> items = [new() { Id = 7, CompanyName = "Acme", UserId = "owner" }];
@@ -34,7 +38,7 @@ public class JobApplicationServiceTests
     [Fact]
     public async Task CreateApplication_AddsNormalizedApplicationForUserAndSaves()
     {
-        var service = new JobApplicationService(repository);
+        var service = new JobApplicationService(repository, metrics.Metrics);
         using var cancellation = new CancellationTokenSource();
 
         var created = await service.CreateApplicationAsync(Request("  Acme  "), "owner", cancellation.Token);
@@ -44,12 +48,13 @@ public class JobApplicationServiceTests
         repository.Received(1).Add(Arg.Is<JobApplication>(application =>
             application.UserId == "owner" && application.CompanyName == "Acme" && application.Status == ApplicationStatus.Saved));
         await repository.Received(1).SaveChangesAsync(cancellation.Token);
+        Assert.Equal(1, metrics.Total("jobtracker.applications.created"));
     }
 
     [Fact]
     public async Task UpdateApplication_ChangesOwnedApplicationAndSaves()
     {
-        var service = new JobApplicationService(repository);
+        var service = new JobApplicationService(repository, metrics.Metrics);
         using var cancellation = new CancellationTokenSource();
         var application = new JobApplication { Id = 7, UserId = "owner", CompanyName = "Acme" };
         repository.GetForUpdateAsync(7, "owner", cancellation.Token).Returns(application);
@@ -61,12 +66,25 @@ public class JobApplicationServiceTests
         Assert.Equal(ApplicationStatus.Interview, updated.Status);
         Assert.Equal("Globex", application.CompanyName);
         await repository.Received(1).SaveChangesAsync(cancellation.Token);
+        Assert.Equal(1, metrics.Total("jobtracker.applications.status_changes", "Interview"));
+    }
+
+    [Fact]
+    public async Task UpdateApplication_WithSameStatus_DoesNotCountStatusChange()
+    {
+        var service = new JobApplicationService(repository, metrics.Metrics);
+        var application = new JobApplication { Id = 7, UserId = "owner", Status = ApplicationStatus.Applied };
+        repository.GetForUpdateAsync(7, "owner", CancellationToken.None).Returns(application);
+
+        await service.UpdateApplicationAsync(7, Request("Acme", ApplicationStatus.Applied), "owner", CancellationToken.None);
+
+        Assert.Equal(0, metrics.Total("jobtracker.applications.status_changes"));
     }
 
     [Fact]
     public async Task DeleteApplication_RemovesOwnedApplicationAndSaves()
     {
-        var service = new JobApplicationService(repository);
+        var service = new JobApplicationService(repository, metrics.Metrics);
         using var cancellation = new CancellationTokenSource();
         var application = new JobApplication { Id = 7, UserId = "owner" };
         repository.GetForUpdateAsync(7, "owner", cancellation.Token).Returns(application);
@@ -81,7 +99,7 @@ public class JobApplicationServiceTests
     [Fact]
     public async Task ApplicationNotOwnedByUser_IsTreatedAsMissingWithoutWriting()
     {
-        var service = new JobApplicationService(repository);
+        var service = new JobApplicationService(repository, metrics.Metrics);
         var token = CancellationToken.None;
         repository.GetAsync(7, "other", token).Returns(Task.FromResult<JobApplication?>(null));
         repository.GetForUpdateAsync(7, "other", token).Returns(Task.FromResult<JobApplication?>(null));

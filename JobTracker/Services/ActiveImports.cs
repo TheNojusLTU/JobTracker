@@ -10,4 +10,6 @@ public sealed class ActiveImports
     public bool TryStart(string userId) => users.TryAdd(userId, 0);
 
     public void Finish(string userId) => users.TryRemove(userId, out _);
+
+    public int Count => users.Count;
 }

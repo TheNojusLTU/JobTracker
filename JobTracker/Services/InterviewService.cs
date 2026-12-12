@@ -2,12 +2,13 @@ using System.Linq.Expressions;
 using JobTracker.Api;
 using JobTracker.Data;
 using JobTracker.Models;
+using JobTracker.Monitoring;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace JobTracker.Services;
 
-public sealed class InterviewService(ApplicationDbContext dbContext) : IInterviewService
+public sealed class InterviewService(ApplicationDbContext dbContext, JobTrackerMetrics metrics) : IInterviewService
 {
     private static readonly Expression<Func<Interview, InterviewResponse>> Project = interview => new(
         interview.Id, interview.ApplicationId, interview.Application.CompanyName, interview.Application.JobTitle,
@@ -64,6 +65,7 @@ public sealed class InterviewService(ApplicationDbContext dbContext) : IIntervie
             return null;
         }
 
+        metrics.InterviewScheduled(interview.Type);
         return Map(interview);
     }
 

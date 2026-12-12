@@ -2,12 +2,13 @@ using System.Linq.Expressions;
 using JobTracker.Api;
 using JobTracker.Data;
 using JobTracker.Models;
+using JobTracker.Monitoring;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace JobTracker.Services;
 
-public sealed class DocumentService(ApplicationDbContext dbContext) : IDocumentService
+public sealed class DocumentService(ApplicationDbContext dbContext, JobTrackerMetrics metrics) : IDocumentService
 {
     private static readonly Expression<Func<ApplicationDocument, DocumentResponse>> Project = document => new(
         document.Id, document.FileName, document.SizeBytes, document.UploadedAt, document.ApplicationId,
@@ -41,7 +42,13 @@ public sealed class DocumentService(ApplicationDbContext dbContext) : IDocumentS
             Application = application
         };
         dbContext.Documents.Add(document);
-        return await SaveAttachmentAsync(document, cancellationToken);
+        var uploaded = await SaveAttachmentAsync(document, cancellationToken);
+        if (uploaded is not null)
+        {
+            metrics.DocumentUploaded();
+        }
+
+        return uploaded;
     }
 
     public async Task<DocumentResponse?> SetAttachmentAsync(
