@@ -34,6 +34,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
 builder.Services.AddScoped<IJobApplicationService, JobApplicationService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
+builder.Services.AddScoped<IInterviewService, InterviewService>();
 builder.Services.AddScoped<ICsvApplicationImportService, CsvApplicationImportService>();
 builder.Services.AddScoped<IImportConcurrencyGuard, PostgresImportConcurrencyGuard>();
 builder.Services.AddSingleton<ActiveImports>();

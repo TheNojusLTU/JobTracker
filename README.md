@@ -83,6 +83,17 @@ document or deleting its application keeps the file in your library. Deleting
 a document removes the file. Uploads are stored in PostgreSQL and available only
 to the signed-in account that owns them.
 
+## Interviews
+
+Open **Interviews** on an application row to add an interview. An application
+can have multiple interviews. Each interview records a date and time, type,
+and optional location, meeting link, interviewer, and notes. Use the sidebar
+**Interviews** link for the upcoming schedule across all applications, or
+switch to **All interviews** for past entries. Edit and delete interviews from
+either view. Times are stored in UTC and displayed in your browser's time zone.
+Scheduling an interview leaves the application status unchanged. Deleting an
+application also deletes its interviews.
+
 ## Generic page mapping
 
 `PagedResponse<T>` defines the generic method `Map<TResult>(Func<T, TResult> map)`.

@@ -3,6 +3,7 @@ import './App.css'
 import { ApplicationSummary } from './ApplicationSummary'
 import { AuthScreen, type AuthMode } from './AuthScreen'
 import { DocumentsPanel } from './DocumentsPanel'
+import { InterviewsPanel } from './InterviewsPanel'
 import {
   ApiError,
   apiRequest,
@@ -108,6 +109,8 @@ function App() {
   const [refreshCount, setRefreshCount] = useState(0)
   const [documentTarget, setDocumentTarget] = useState<JobApplication | null>(null)
   const [documentRefreshCount, setDocumentRefreshCount] = useState(0)
+  const [interviewTarget, setInterviewTarget] = useState<JobApplication | null>(null)
+  const [interviewRefreshCount, setInterviewRefreshCount] = useState(0)
   const [draft, setDraft] = useState<ApplicationDraft | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formError, setFormError] = useState('')
@@ -191,6 +194,7 @@ function App() {
 
   const handleAuthenticated = async (authenticatedUser: AuthUser) => {
     setDocumentTarget(null)
+    setInterviewTarget(null)
     setSessionError('')
     setUser(authenticatedUser)
     setPage(1)
@@ -282,6 +286,8 @@ function App() {
         const updated = await updateApplication(editingId, requestFrom(draft))
         setDocumentTarget((target) => target?.id === updated.id ? updated : target)
         setDocumentRefreshCount((count) => count + 1)
+        setInterviewTarget((target) => target?.id === updated.id ? updated : target)
+        setInterviewRefreshCount((count) => count + 1)
       }
       setDraft(null)
       setEditingId(null)
@@ -350,7 +356,7 @@ function App() {
 
   const handleDelete = async (application: JobApplication) => {
     const confirmed = window.confirm(
-      `Delete your application for ${application.jobTitle} at ${application.companyName}?`
+      `Delete your application for ${application.jobTitle} at ${application.companyName} and any interviews attached to it?`
     )
 
     if (!confirmed) return
@@ -362,6 +368,8 @@ function App() {
       await deleteApplication(application.id)
       setDocumentTarget((target) => target?.id === application.id ? null : target)
       setDocumentRefreshCount((count) => count + 1)
+      setInterviewTarget((target) => target?.id === application.id ? null : target)
+      setInterviewRefreshCount((count) => count + 1)
 
       if (applications?.items.length === 1 && page > 1) {
         setPage((current) => current - 1)
@@ -447,6 +455,9 @@ function App() {
           </a>
           <a className="nav-link" href="#documents" onClick={() => setDocumentTarget(null)}>
             <span className="nav-dot" aria-hidden="true" />Documents
+          </a>
+          <a className="nav-link" href="#interviews" onClick={() => setInterviewTarget(null)}>
+            <span className="nav-dot" aria-hidden="true" />Interviews
           </a>
         </nav>
 
@@ -668,6 +679,11 @@ function App() {
                               onClick={() => setDocumentTarget(application)}>
                               Documents
                             </a>
+                            <a className="text-button" href="#interviews"
+                              aria-label={`Interviews for ${application.jobTitle} at ${application.companyName}`}
+                              onClick={() => setInterviewTarget(application)}>
+                              Interviews
+                            </a>
                             <button
                               className="text-button"
                               disabled={loadingEditId === application.id}
@@ -703,6 +719,8 @@ function App() {
           </section>
           <DocumentsPanel key={user.id} target={documentTarget} refreshCount={documentRefreshCount}
             onClearTarget={() => setDocumentTarget(null)} />
+          <InterviewsPanel key={`${user.id}:${interviewTarget?.id ?? 'all'}`} target={interviewTarget}
+            refreshCount={interviewRefreshCount} onClearTarget={() => setInterviewTarget(null)} />
         </section>
       </main>
     </div>

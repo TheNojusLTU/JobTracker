@@ -8,10 +8,13 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     : IdentityDbContext<ApplicationUser>(options)
 {
     internal const string DocumentApplicationConstraint = "FK_Documents_JobApplications_ApplicationId";
+    internal const string InterviewApplicationConstraint = "FK_Interviews_JobApplications_ApplicationId";
 
     public DbSet<JobApplication> JobApplications => Set<JobApplication>();
 
     public DbSet<ApplicationDocument> Documents => Set<ApplicationDocument>();
+
+    public DbSet<Interview> Interviews => Set<Interview>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -24,5 +27,13 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasForeignKey(document => document.ApplicationId)
             .HasConstraintName(DocumentApplicationConstraint)
             .OnDelete(DeleteBehavior.SetNull);
+
+        var interviews = builder.Entity<Interview>();
+        interviews.HasOne(interview => interview.Application)
+            .WithMany()
+            .HasForeignKey(interview => interview.ApplicationId)
+            .HasConstraintName(InterviewApplicationConstraint)
+            .OnDelete(DeleteBehavior.Cascade);
+        interviews.HasIndex(interview => new { interview.ApplicationId, interview.StartsAt });
     }
 }
