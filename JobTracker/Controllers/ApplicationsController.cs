@@ -7,7 +7,6 @@ using JobTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace JobTracker.Controllers;
 
@@ -126,7 +125,7 @@ public sealed class ApplicationsController(
             var application = await applicationService.UpdateApplicationAsync(id, request, UserId, cancellationToken);
             return application is null ? NotFound() : Ok(application);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (ApplicationConcurrencyException)
         {
             return ApplicationChanged();
         }
@@ -153,7 +152,7 @@ public sealed class ApplicationsController(
             var updated = await applicationService.UpdateFlagsAsync(id, request, UserId, cancellationToken);
             return updated ? NoContent() : NotFound();
         }
-        catch (DbUpdateConcurrencyException)
+        catch (ApplicationConcurrencyException)
         {
             return ApplicationChanged();
         }
@@ -169,7 +168,7 @@ public sealed class ApplicationsController(
             var deleted = await applicationService.DeleteApplicationAsync(id, UserId, cancellationToken);
             return deleted ? NoContent() : NotFound();
         }
-        catch (DbUpdateConcurrencyException)
+        catch (ApplicationConcurrencyException)
         {
             return ApplicationChanged();
         }

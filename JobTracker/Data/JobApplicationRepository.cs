@@ -1,4 +1,5 @@
 using JobTracker.Api;
+using JobTracker.Exceptions;
 using JobTracker.Extensions;
 using JobTracker.Models;
 using JobTracker.Services;
@@ -133,8 +134,17 @@ public sealed class JobApplicationRepository(ApplicationDbContext dbContext) : I
 
     public void Remove(JobApplication application) => dbContext.JobApplications.Remove(application);
 
-    public async Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        await dbContext.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ApplicationConcurrencyException(exception);
+        }
+    }
 
     private static Task<JobApplication?> FindOwnedAsync(
         IQueryable<JobApplication> applications,
