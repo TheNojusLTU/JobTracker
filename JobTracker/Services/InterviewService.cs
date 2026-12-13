@@ -16,7 +16,7 @@ public sealed class InterviewService(ApplicationDbContext dbContext, JobTrackerM
     private static readonly Func<Interview, InterviewResponse> Map = Project.Compile();
 
     public async Task<IReadOnlyList<InterviewResponse>> ListAsync(
-        string userId, int? applicationId, bool upcoming, CancellationToken cancellationToken)
+        string userId, int? applicationId, bool upcoming, CancellationToken cancellationToken, int? limit = null)
     {
         var query = OwnedBy(userId);
         if (applicationId is { } id)
@@ -30,8 +30,13 @@ public sealed class InterviewService(ApplicationDbContext dbContext, JobTrackerM
             query = query.Where(interview => interview.StartsAt >= now);
         }
 
-        return await query.OrderBy(interview => interview.StartsAt).ThenBy(interview => interview.Id)
-            .Select(Project).ToListAsync(cancellationToken);
+        var summaries = query.OrderBy(interview => interview.StartsAt).ThenBy(interview => interview.Id).Select(Project);
+        if (limit is { } count)
+        {
+            summaries = summaries.Take(count);
+        }
+
+        return await summaries.ToListAsync(cancellationToken);
     }
 
     public Task<InterviewResponse?> GetAsync(int id, string userId, CancellationToken cancellationToken) =>

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using JobTracker.Api;
 using JobTracker.Filters;
@@ -19,8 +20,11 @@ public sealed class InterviewsController(IInterviewService interviews) : Control
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<InterviewResponse>>> List(
-        CancellationToken cancellationToken, [FromQuery] int? applicationId = null, [FromQuery] bool upcoming = true) =>
-        Ok(await interviews.ListAsync(UserId, applicationId, upcoming, cancellationToken));
+        CancellationToken cancellationToken,
+        [FromQuery] int? applicationId = null,
+        [FromQuery] bool upcoming = true,
+        [FromQuery, Range(1, PagingExtensions.MaxPageSize)] int? limit = null) =>
+        Ok(await interviews.ListAsync(UserId, applicationId, upcoming, cancellationToken, limit));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<InterviewResponse>> Get(int id, CancellationToken cancellationToken)

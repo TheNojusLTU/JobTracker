@@ -5,7 +5,7 @@ namespace JobTracker.Services;
 public interface IInterviewService
 {
     Task<IReadOnlyList<InterviewResponse>> ListAsync(
-        string userId, int? applicationId, bool upcoming, CancellationToken cancellationToken);
+        string userId, int? applicationId, bool upcoming, CancellationToken cancellationToken, int? limit = null);
 
     Task<InterviewResponse?> GetAsync(int id, string userId, CancellationToken cancellationToken);
 

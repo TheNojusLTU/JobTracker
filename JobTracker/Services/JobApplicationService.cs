@@ -55,6 +55,29 @@ public sealed class JobApplicationService(
         return ApplicationResponse.From(application);
     }
 
+    public Task<ApplicationTimelineResponse?> GetTimelineAsync(int id, string userId, CancellationToken cancellationToken) =>
+        repository.GetTimelineAsync(id, userId, cancellationToken);
+
+    public async Task<ApplicationTimelineEntryResponse?> AddNoteAsync(
+        int id, string userId, string note, CancellationToken cancellationToken)
+    {
+        var application = await repository.GetAsync(id, userId, cancellationToken);
+        if (application is null)
+        {
+            return null;
+        }
+
+        var entry = new ApplicationTimelineEntry
+        {
+            ApplicationId = application.Id,
+            RecordedAt = DateTimeOffset.UtcNow,
+            Note = note.Trim()
+        };
+        return await repository.TryAddNoteAsync(entry, cancellationToken)
+            ? ApplicationTimelineEntryResponse.From(entry)
+            : null;
+    }
+
     public async Task<ApplicationResponse?> UpdateApplicationAsync(
         int id,
         ApplicationRequest request,
@@ -69,6 +92,16 @@ public sealed class JobApplicationService(
 
         var previousStatus = application.Status;
         request.ApplyTo(application);
+        if (application.Status != previousStatus)
+        {
+            application.TimelineEntries.Add(new ApplicationTimelineEntry
+            {
+                RecordedAt = DateTimeOffset.UtcNow,
+                PreviousStatus = previousStatus,
+                NewStatus = application.Status
+            });
+        }
+
         await repository.SaveChangesAsync(cancellationToken);
         if (application.Status != previousStatus)
         {

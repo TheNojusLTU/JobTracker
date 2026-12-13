@@ -26,6 +26,19 @@ export type ApplicationRequest = Omit<JobApplication, 'id' | 'isFavorite' | 'isP
 
 export type ApplicationFlags = Partial<Pick<JobApplication, 'isFavorite' | 'isPriority'>>
 
+export type TimelineEntry = {
+  id: number
+  recordedAt: string
+  note: string | null
+  previousStatus: ApplicationStatus | null
+  newStatus: ApplicationStatus | null
+}
+
+export type ApplicationTimeline = {
+  notes: string | null
+  entries: TimelineEntry[]
+}
+
 export type PagedResponse<T> = {
   items: T[]
   page: number
@@ -210,10 +223,11 @@ export const emptyFilters: ApplicationFilters = {
 export async function getApplications(
   page: number,
   filters: ApplicationFilters,
+  pageSize = 20,
 ): Promise<PagedResponse<JobApplication>> {
   const query = new URLSearchParams({
     page: String(page),
-    pageSize: '20',
+    pageSize: String(pageSize),
     newestFirst: String(filters.newestFirst),
   })
   if (filters.search.trim()) query.set('search', filters.search.trim())
@@ -227,6 +241,14 @@ export async function getApplications(
 
 export async function getApplication(id: number): Promise<JobApplication> {
   return apiRequest<JobApplication>(`/api/applications/${id}`)
+}
+
+export function getApplicationTimeline(id: number): Promise<ApplicationTimeline> {
+  return apiRequest<ApplicationTimeline>(`/api/applications/${id}/timeline`)
+}
+
+export function addApplicationNote(id: number, note: string): Promise<TimelineEntry> {
+  return apiRequest<TimelineEntry>(`/api/applications/${id}/timeline/notes`, { method: 'POST', body: { note } })
 }
 
 export function getApplicationStatistics(): Promise<ApplicationStatistics> {
@@ -281,9 +303,10 @@ export function deleteDocument(id: number): Promise<void> {
   return apiRequest<void>(`/api/documents/${id}`, { method: 'DELETE' })
 }
 
-export function getInterviews(upcoming: boolean, applicationId?: number): Promise<Interview[]> {
+export function getInterviews(upcoming: boolean, applicationId?: number, limit?: number): Promise<Interview[]> {
   const query = new URLSearchParams({ upcoming: String(upcoming) })
   if (applicationId !== undefined) query.set('applicationId', String(applicationId))
+  if (limit !== undefined) query.set('limit', String(limit))
   return apiRequest<Interview[]>(`/api/interviews?${query}`)
 }
 
