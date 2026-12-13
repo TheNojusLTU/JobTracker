@@ -9,12 +9,15 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 {
     internal const string DocumentApplicationConstraint = "FK_Documents_JobApplications_ApplicationId";
     internal const string InterviewApplicationConstraint = "FK_Interviews_JobApplications_ApplicationId";
+    internal const string TimelineApplicationConstraint = "FK_ApplicationTimelineEntries_JobApplications_ApplicationId";
 
     public DbSet<JobApplication> JobApplications => Set<JobApplication>();
 
     public DbSet<ApplicationDocument> Documents => Set<ApplicationDocument>();
 
     public DbSet<Interview> Interviews => Set<Interview>();
+
+    public DbSet<ApplicationTimelineEntry> ApplicationTimelineEntries => Set<ApplicationTimelineEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,5 +38,15 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasConstraintName(InterviewApplicationConstraint)
             .OnDelete(DeleteBehavior.Cascade);
         interviews.HasIndex(interview => new { interview.ApplicationId, interview.StartsAt });
+
+        builder.Entity<JobApplication>().Property(application => application.Status).IsConcurrencyToken();
+        var timeline = builder.Entity<ApplicationTimelineEntry>();
+        timeline.Property(entry => entry.Note).HasMaxLength(ApplicationTimelineEntry.NoteLengthLimit);
+        timeline.HasOne(entry => entry.Application)
+            .WithMany(application => application.TimelineEntries)
+            .HasForeignKey(entry => entry.ApplicationId)
+            .HasConstraintName(TimelineApplicationConstraint)
+            .OnDelete(DeleteBehavior.Cascade);
+        timeline.HasIndex(entry => new { entry.ApplicationId, entry.RecordedAt, entry.Id });
     }
 }

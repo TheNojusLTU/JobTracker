@@ -24,6 +24,10 @@ public interface IJobApplicationRepository
 
     Task<JobApplication?> GetForUpdateAsync(int id, string userId, CancellationToken cancellationToken);
 
+    Task<ApplicationTimelineResponse?> GetTimelineAsync(int id, string userId, CancellationToken cancellationToken);
+
+    Task<bool> TryAddNoteAsync(ApplicationTimelineEntry entry, CancellationToken cancellationToken);
+
     Task<bool> UpdateFlagsAsync(
         int id, ApplicationFlagsRequest request, string userId, CancellationToken cancellationToken);
 

@@ -1,8 +1,10 @@
 using JobTracker.Api;
+using JobTracker.Exceptions;
 using JobTracker.Extensions;
 using JobTracker.Models;
 using JobTracker.Services;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace JobTracker.Data;
 
@@ -77,6 +79,34 @@ public sealed class JobApplicationRepository(ApplicationDbContext dbContext) : I
     public Task<JobApplication?> GetForUpdateAsync(int id, string userId, CancellationToken cancellationToken) =>
         FindOwnedAsync(dbContext.JobApplications, id, userId, cancellationToken);
 
+    public Task<ApplicationTimelineResponse?> GetTimelineAsync(int id, string userId, CancellationToken cancellationToken) =>
+        dbContext.JobApplications.AsNoTracking()
+            .Where(application => application.Id == id && application.UserId == userId)
+            .Select(application => new ApplicationTimelineResponse(application.Notes, application.TimelineEntries
+                .OrderByDescending(entry => entry.RecordedAt).ThenByDescending(entry => entry.Id)
+                .Select(entry => new ApplicationTimelineEntryResponse(
+                    entry.Id, entry.RecordedAt, entry.Note, entry.PreviousStatus, entry.NewStatus))
+                .ToList()))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<bool> TryAddNoteAsync(ApplicationTimelineEntry entry, CancellationToken cancellationToken)
+    {
+        dbContext.ApplicationTimelineEntries.Add(entry);
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.ForeignKeyViolation,
+            ConstraintName: ApplicationDbContext.TimelineApplicationConstraint
+        })
+        {
+            return false;
+        }
+    }
+
     public async Task<bool> UpdateFlagsAsync(
         int id, ApplicationFlagsRequest request, string userId, CancellationToken cancellationToken)
     {
@@ -104,8 +134,17 @@ public sealed class JobApplicationRepository(ApplicationDbContext dbContext) : I
 
     public void Remove(JobApplication application) => dbContext.JobApplications.Remove(application);
 
-    public async Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        await dbContext.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ApplicationConcurrencyException(exception);
+        }
+    }
 
     private static Task<JobApplication?> FindOwnedAsync(
         IQueryable<JobApplication> applications,

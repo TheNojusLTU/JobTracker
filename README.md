@@ -62,6 +62,10 @@ Inside one API instance, a singleton `ActiveImports` (a `ConcurrentDictionary` o
 
 ## Dashboard statistics
 
+The Overview also shows the next three scheduled interviews and up to three
+priority applications. **View schedule** opens Interviews, and **View all
+priority** applies the priority filter in Applications.
+
 The overview summarizes all of the signed-in user's applications regardless of list filters or pagination. It counts applications by current status and by application date (one row per month with applications, newest first).
 
 Interview and offer totals count each application that reached the corresponding status once, even if its status changed later. The application-to-interview rate divides the interview total by all tracked applications. The interview-to-offer rate divides the number of applications with both milestones by the number that reached Interview. A rate with no denominator is shown as N/A.
@@ -93,6 +97,14 @@ switch to **All interviews** for past entries. Edit and delete interviews from
 either view. Times are stored in UTC and displayed in your browser's time zone.
 Scheduling an interview leaves the application status unchanged. Deleting an
 application also deletes its interviews.
+
+## Application timeline
+
+Open **Timeline** on an application row to add dated notes and review status
+changes. New notes and status changes appear newest first. Existing application
+notes remain visible above the timeline and can still be edited in the
+application form. Status changes are recorded from the time this feature is
+installed. Deleting an application also removes its timeline.
 
 ## Generic page mapping
 
