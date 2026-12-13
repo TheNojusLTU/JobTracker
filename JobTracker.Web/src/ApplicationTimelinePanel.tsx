@@ -85,7 +85,9 @@ export function ApplicationTimelinePanel({ application, refreshCount, onClose }:
               <div className="interview-details">
                 <time dateTime={entry.recordedAt}>{dateFormatter.format(new Date(entry.recordedAt))}</time>
                 {entry.note === null
-                  ? <strong>Status changed from {entry.previousStatus} to {entry.newStatus}</strong>
+                  ? <strong>{entry.previousStatus === null
+                    ? `Added as ${entry.newStatus}`
+                    : `Status changed from ${entry.previousStatus} to ${entry.newStatus}`}</strong>
                   : <p>{entry.note}</p>}
               </div>
             </li>
