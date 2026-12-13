@@ -11,6 +11,7 @@ internal static class MonitoringExtensions
     {
         builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>(
             DatabaseReadinessCheck.Name, tags: [DatabaseReadinessCheck.Tag], timeout: TimeSpan.FromSeconds(3));
+        builder.Services.AddSingleton<JobTrackerMetrics>();
 
         // Keep export and scheduled database probes opt-in when no collector is configured.
         if (string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
@@ -29,7 +30,8 @@ internal static class MonitoringExtensions
         builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService("JobTracker"))
             .WithMetrics(metrics => metrics
-                .AddMeter("Microsoft.AspNetCore.Hosting", "System.Runtime", DatabaseHealthMetrics.MeterName)
+                .AddMeter("Microsoft.AspNetCore.Hosting", "System.Runtime", DatabaseHealthMetrics.MeterName,
+                    JobTrackerMetrics.MeterName)
                 .AddOtlpExporter());
     }
 

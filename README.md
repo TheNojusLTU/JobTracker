@@ -167,6 +167,13 @@ then look for these instruments:
   otherwise. With export enabled, the API runs this check every 10 seconds.
 - `dotnet.process.cpu.time` and `dotnet.process.memory.working_set` show runtime
   resource usage.
+- `jobtracker.applications.created` and `jobtracker.applications.imported` count
+  new applications made by hand or by CSV import.
+- `jobtracker.applications.status_changes` counts status changes, split by the
+  new status, so you can see how many applications move to Interview or Offer.
+- `jobtracker.interviews.scheduled` (split by type) and
+  `jobtracker.documents.uploaded` count interviews and uploads.
+- `jobtracker.imports.active` shows CSV imports running right now.
 
 To demonstrate an outage, pause a disposable PostgreSQL container after the
 API has started. `/api/health` stays **200** while `/api/health/ready` returns

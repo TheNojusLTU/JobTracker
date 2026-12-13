@@ -3,6 +3,7 @@ using System.Text;
 using JobTracker.Api;
 using JobTracker.Data;
 using JobTracker.Models;
+using JobTracker.Monitoring;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualBasic.FileIO;
 
@@ -11,7 +12,8 @@ namespace JobTracker.Services;
 public sealed class CsvApplicationImportService(
     ApplicationDbContext dbContext,
     IImportConcurrencyGuard concurrencyGuard,
-    ActiveImports activeImports) : ICsvApplicationImportService
+    ActiveImports activeImports,
+    JobTrackerMetrics metrics) : ICsvApplicationImportService
 {
     private const int MaxImportRows = 500;
     private static readonly string[] ImportHeaders =
@@ -69,9 +71,10 @@ public sealed class CsvApplicationImportService(
         try
         {
             var result = await ParseAndSaveAsync(parser, userId, cancellationToken);
-            if (result.ImportedCount is not null)
+            if (result.ImportedCount is { } importedCount)
             {
                 await lease.CommitAsync(cancellationToken);
+                metrics.ApplicationsImported(importedCount);
             }
 
             return result;
