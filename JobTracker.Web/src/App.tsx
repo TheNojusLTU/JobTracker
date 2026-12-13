@@ -527,7 +527,7 @@ function App() {
             <span className="heading-index" aria-hidden="true">01</span>
           </div>
 
-          <OverviewShortcuts key={user.id} applicationRevision={refreshCount} interviewRevision={interviewRefreshCount}
+          <OverviewShortcuts key={`overview:${user.id}`} applicationRevision={refreshCount} interviewRevision={interviewRefreshCount}
             onShowPriority={showPriorityApplications} onOpenApplication={(application) => void openEditForm(application)}
             onShowInterviews={() => setInterviewTarget(null)} />
           <ApplicationSummary key={`${user.id}:${refreshCount}`} statuses={statuses} />
