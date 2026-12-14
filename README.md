@@ -104,7 +104,9 @@ Open **Timeline** on an application row to add dated notes and review status
 changes. New notes and status changes appear newest first. Existing application
 notes remain visible above the timeline and can still be edited in the
 application form. Status changes are recorded from the time this feature is
-installed. Deleting an application also removes its timeline.
+installed. New and CSV-imported applications start their timeline with an
+"Added as ..." entry for their first status. Deleting an application also
+removes its timeline.
 
 ## Generic page mapping
 

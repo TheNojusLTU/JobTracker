@@ -42,4 +42,13 @@ public class JobApplication
         HasReachedInterview |= status == ApplicationStatus.Interview;
         HasReachedOffer |= status == ApplicationStatus.Offer;
     }
+
+    // previousStatus is null for a new application
+    public void AddStatusEntry(ApplicationStatus? previousStatus) =>
+        TimelineEntries.Add(new ApplicationTimelineEntry
+        {
+            RecordedAt = DateTimeOffset.UtcNow,
+            PreviousStatus = previousStatus,
+            NewStatus = Status
+        });
 }

@@ -47,6 +47,7 @@ public sealed class JobApplicationService(
     {
         var application = new JobApplication { UserId = userId };
         request.ApplyTo(application);
+        application.AddStatusEntry(null);
 
         repository.Add(application);
         await repository.SaveChangesAsync(cancellationToken);
@@ -94,12 +95,7 @@ public sealed class JobApplicationService(
         request.ApplyTo(application);
         if (application.Status != previousStatus)
         {
-            application.TimelineEntries.Add(new ApplicationTimelineEntry
-            {
-                RecordedAt = DateTimeOffset.UtcNow,
-                PreviousStatus = previousStatus,
-                NewStatus = application.Status
-            });
+            application.AddStatusEntry(previousStatus);
         }
 
         await repository.SaveChangesAsync(cancellationToken);

@@ -46,7 +46,8 @@ public sealed class JobApplicationServiceTests : IDisposable
         Assert.Equal("Acme", created.CompanyName);
         Assert.Equal(ApplicationStatus.Saved, created.Status);
         repository.Received(1).Add(Arg.Is<JobApplication>(application =>
-            application.UserId == "owner" && application.CompanyName == "Acme" && application.Status == ApplicationStatus.Saved));
+            application.UserId == "owner" && application.CompanyName == "Acme" && application.Status == ApplicationStatus.Saved &&
+            application.TimelineEntries.Single().NewStatus == ApplicationStatus.Saved));
         await repository.Received(1).SaveChangesAsync(cancellation.Token);
         Assert.Equal(1, metrics.Total("jobtracker.applications.created"));
     }
