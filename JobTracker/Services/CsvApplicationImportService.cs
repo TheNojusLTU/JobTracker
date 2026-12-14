@@ -177,6 +177,7 @@ public sealed class CsvApplicationImportService(
 
             var application = new JobApplication { UserId = userId };
             request.ApplyTo(application);
+            application.AddStatusEntry(null);
             applications.Add(application);
         }
 

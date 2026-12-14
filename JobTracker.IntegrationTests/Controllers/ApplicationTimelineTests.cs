@@ -21,13 +21,13 @@ public class ApplicationTimelineTests
         var (other, _) = await postgres.CreateUserClientAsync();
         var request = new ApplicationRequest("Acme", "Developer", null, null, null,
             new DateTime(2026, 12, 1), ApplicationStatus.Applied, "Keep this original note.");
+        var firstCheck = DateTimeOffset.UtcNow;
         using var created = await owner.SendWithCsrfAsync(HttpMethod.Post, "/api/applications", request);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var application = await created.ReadAsAsync<ApplicationResponse>();
         var url = $"/api/applications/{application.Id}";
         var timelineUrl = $"{url}/timeline";
         var notesUrl = $"{timelineUrl}/notes";
-        var firstCheck = DateTimeOffset.UtcNow;
 
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(timelineUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
@@ -56,7 +56,8 @@ public class ApplicationTimelineTests
             entry => AssertStatusChange(entry, ApplicationStatus.Interview, ApplicationStatus.Offer),
             entry => AssertStatusChange(entry, ApplicationStatus.Applied, ApplicationStatus.Interview),
             entry => Assert.Equal("Sent follow-up email", entry.Note),
-            entry => Assert.Equal("Recruiter called", entry.Note));
+            entry => Assert.Equal("Recruiter called", entry.Note),
+            entry => AssertStatusChange(entry, null, ApplicationStatus.Applied));
         Assert.All(timeline.Entries, entry => Assert.InRange(entry.RecordedAt, firstCheck.AddSeconds(-1), DateTimeOffset.UtcNow));
 
         using var deleted = await owner.SendWithCsrfAsync(HttpMethod.Delete, url);
@@ -67,7 +68,7 @@ public class ApplicationTimelineTests
     }
 
     private static void AssertStatusChange(
-        ApplicationTimelineEntryResponse entry, ApplicationStatus previous, ApplicationStatus current)
+        ApplicationTimelineEntryResponse entry, ApplicationStatus? previous, ApplicationStatus current)
     {
         Assert.Null(entry.Note);
         Assert.Equal(previous, entry.PreviousStatus);
