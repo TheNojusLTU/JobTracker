@@ -8,7 +8,8 @@ internal sealed class DatabaseHealthMetrics(IMeterFactory meterFactory) : IHealt
     internal const string MeterName = "JobTracker.Health";
 
     private readonly Gauge<int> databaseReady = meterFactory.Create(MeterName).CreateGauge<int>(
-        "jobtracker.database.ready", unit: "1", description: "1 when the database is ready; otherwise 0.");
+        "jobtracker.database.ready", unit: "1",
+        description: "Latest PostgreSQL connectivity probe. 1 means reachable and 0 means the check failed or timed out.");
 
     public Task PublishAsync(HealthReport report, CancellationToken cancellationToken)
     {

@@ -136,5 +136,6 @@ app.MapGet("/api/health", () => TypedResults.Ok(new { status = "healthy" }))
 app.MapJobTrackerReadiness();
 
 app.MapControllers();
+app.InitializeJobTrackerMetrics();
 
 app.Run();
