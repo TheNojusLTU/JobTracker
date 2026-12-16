@@ -7,6 +7,8 @@ A Software Engineering course project for tracking job applications.
 
 Features include accounts, application tracking, search, and dashboard statistics.
 
+Demo video: https://youtu.be/ctc8L3VCavw
+
 ## Setup
 
 Requires .NET 10, PostgreSQL, Node.js 22.x, and npm 10+.
