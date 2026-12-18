@@ -7,6 +7,8 @@ namespace JobTracker.Monitoring;
 
 internal static class MonitoringExtensions
 {
+    private const string RuntimeMeterName = "System.Runtime";
+
     public static void AddJobTrackerMonitoring(this WebApplicationBuilder builder)
     {
         builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>(
@@ -27,12 +29,28 @@ internal static class MonitoringExtensions
         });
         builder.Services.AddSingleton<IHealthCheckPublisher, DatabaseHealthMetrics>();
 
+        var serviceName = builder.Configuration["OTEL_SERVICE_NAME"];
         builder.Services.AddOpenTelemetry()
-            .ConfigureResource(resource => resource.AddService("JobTracker"))
+            .ConfigureResource(resource => resource.AddService(
+                string.IsNullOrWhiteSpace(serviceName) ? "JobTracker" : serviceName.Trim()))
             .WithMetrics(metrics => metrics
-                .AddMeter("Microsoft.AspNetCore.Hosting", "System.Runtime", DatabaseHealthMetrics.MeterName,
+                .AddMeter("Microsoft.AspNetCore.Hosting", RuntimeMeterName, DatabaseHealthMetrics.MeterName,
                     JobTrackerMetrics.MeterName)
+                .AddView(instrument =>
+                    instrument.Meter.Name == RuntimeMeterName &&
+                    instrument.Name is not ("dotnet.process.cpu.time" or "dotnet.process.memory.working_set")
+                        ? MetricStreamConfiguration.Drop
+                        : null)
                 .AddOtlpExporter());
+    }
+
+    public static void InitializeJobTrackerMetrics(this WebApplication app)
+    {
+        // Resolving the provider starts its meter listener before the initial measurements are recorded.
+        if (app.Services.GetService<MeterProvider>() is not null)
+        {
+            app.Services.GetRequiredService<JobTrackerMetrics>().RecordInitialValues();
+        }
     }
 
     public static void MapJobTrackerReadiness(this WebApplication app) =>

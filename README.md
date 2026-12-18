@@ -172,30 +172,64 @@ OTEL_METRIC_EXPORT_INTERVAL=5000 \
 dotnet run --project JobTracker/JobTracker.csproj --launch-profile http
 ```
 
-In **Metrics**, select the **JobTracker** service. Load the app or import a CSV,
-then look for these instruments:
+In **Metrics**, select the **JobTracker** service. If several local previews
+are running, start the API with a distinct `OTEL_SERVICE_NAME` such as
+`JobTracker-Clean-Metrics` and select that name in Aspire. Search for
+`jobtracker.applications` to find the application counters. They appear at zero
+after the first export, so you can select the graphs before creating any data.
+The **System.Runtime** meter exports two process metrics, CPU time and working
+set memory. HTTP request metrics are available separately.
 
-- `http.server.request.duration` records response times and request counts by
-  route and status code. The count of responses with a 4xx or 5xx status shows
-  client and server errors.
-- `http.server.active_requests` shows requests currently in progress.
-- `jobtracker.database.ready` reports `1` when PostgreSQL can be reached and `0`
-  otherwise. With export enabled, the API runs this check every 10 seconds.
-- `dotnet.process.cpu.time` and `dotnet.process.memory.working_set` show runtime
-  resource usage.
-- `jobtracker.applications.created` and `jobtracker.applications.imported` count
-  new applications made by hand or by CSV import.
-- `jobtracker.applications.status_changes` counts status changes, split by the
-  new status, so you can see how many applications move to Interview or Offer.
-- `jobtracker.interviews.scheduled` (split by type) and
-  `jobtracker.documents.uploaded` count interviews and uploads.
-- `jobtracker.imports.active` shows CSV imports running right now.
+### How the numbers reach Aspire
 
-To demonstrate an outage, pause a disposable PostgreSQL container after the
-API has started. `/api/health` stays **200** while `/api/health/ready` returns
-**503**, and the database readiness metric drops to `0`. Resume the container
-to show recovery. Stop the local dashboard with
-`docker stop jobtracker-monitoring` when finished.
+ASP.NET Core measures requests, the .NET runtime measures resource use, and
+JobTracker records successful business operations and database health. A
+**meter** groups related instruments. OpenTelemetry subscribes to those meters,
+aggregates the measurements, and sends them to Aspire over OTLP. With the setup
+above, export runs every five seconds. Aspire displays the measurements it
+receives from the API.
+
+### How to read the metrics
+
+| What you want to know | Metric | How to read it |
+|---|---|---|
+| Can the API reach PostgreSQL? | `jobtracker.database.ready` | Latest probe value. `1` means PostgreSQL is reachable and `0` means the probe failed or timed out. The background check runs every 10 seconds with a three-second timeout when export is enabled. |
+| How long do requests take, and how many fail? | `http.server.request.duration` | A **histogram** groups completed request durations in seconds. Its sample count is the number of completed requests. Filter by `http.route` and `http.response.status_code` to investigate a route or separate 4xx and 5xx responses. |
+| How many requests are in progress? | `http.server.active_requests` | An **up-down counter** rises when a request starts and falls when it ends. An idle API normally shows zero. |
+| How much CPU and memory is the API using? | `dotnet.process.cpu.time`, `dotnet.process.memory.working_set` | CPU time accumulates in seconds and is split by `cpu.mode` into user and system time. A steeper rise means more CPU time per second. Working set is current physical memory in bytes and can rise or fall. |
+| Where do new applications come from? | `jobtracker.applications.created`, `jobtracker.applications.imported` | The first counter adds one for a successful manual creation. The second adds the number of application rows committed by a successful import. For example, one CSV with five rows adds five. |
+| Which status did an application move to? | `jobtracker.applications.status_changes` | Counts saved transitions and groups them by the new `status` tag. Creating an application or saving its existing status adds no transition. |
+| Are users scheduling interviews and uploading documents? | `jobtracker.interviews.scheduled`, `jobtracker.documents.uploaded` | Each counter adds one after a successful new interview or upload. Interviews are grouped by `type`. A reschedule or download adds no event to these counters. |
+| Are CSV imports running right now? | `jobtracker.imports.active` | An **observable gauge** reads the number of in-progress imports on this API instance at collection time. A short import can finish between samples, so use the imported-rows counter to verify a successful import. |
+
+A **counter** accumulates events from the running process. A **gauge** shows
+the latest state and can go up or down. A **tag** splits a metric into series,
+such as one line per interview type. Give Aspire at least one export interval
+after generating activity. Missing data can mean the service has yet to export
+or produce a sample, which is different from a measured zero.
+
+For framework instrument definitions, see [ASP.NET Core HTTP metrics](https://learn.microsoft.com/en-us/aspnet/core/metrics/http?view=aspnetcore-10.0)
+and [.NET runtime metrics](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/built-in-metrics-runtime).
+
+### Live demo
+
+1. In Aspire, open `http.server.request.duration` and reload the application list
+   a few times. Filter to the applications route and check the sample count and
+   response durations.
+2. Create one application, import a CSV with a known row count, or change an
+   application to Interview. Watch the corresponding business counter after
+   the next export.
+3. Keep `jobtracker.database.ready` open and pause a disposable PostgreSQL
+   container. Request `/api/health` and `/api/health/ready`. Liveness remains
+   **200** because the API process is up. Readiness returns **503** because it
+   cannot reach PostgreSQL. Wait for the next probe and export to see the gauge
+   drop to `0`. Resume PostgreSQL and show readiness returning to **200** and the
+   gauge returning to `1`.
+
+The export setup is in [MonitoringExtensions.cs](JobTracker/Monitoring/MonitoringExtensions.cs).
+The database probe and gauge are in [DatabaseReadinessCheck.cs](JobTracker/Monitoring/DatabaseReadinessCheck.cs)
+and [DatabaseHealthMetrics.cs](JobTracker/Monitoring/DatabaseHealthMetrics.cs).
+The business instruments are in [JobTrackerMetrics.cs](JobTracker/Monitoring/JobTrackerMetrics.cs).
 
 ## Checks
 
